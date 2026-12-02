@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fa">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- <link rel="stylesheet" href="https://cdn.fontcdn.ir/Font/Yekan/Yekan.css"> -->
+  <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#4361ee">
+
+  <!-- برای پشتیبانی در iOS -->
+  <link rel="apple-touch-icon" href="./assets/images/icon-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+
+  <title>ارزیابی 5S مجتمع فولاد روهینا جنوب</title>
+  <link rel="stylesheet" href="./assets/css/5s_question.css">
+</head>
+
+<body>
+  <!-- داشبورد -->
+  <div id="dashboard">
+    <!--      <h2>کاربر</h2>  -->
+    <div class="avatar">
+      <img src="./assets/images/icon-150-150.png" alt="User Avatar">
+    </div>
+    <div class="user-info">
+      <p class="username">نام کاربر</p>
+      <p class="phone">شماره موبایل</p>
+      <div id="survey-end-date" class="survey-end-date">
+        <span class="value" id="TrikhArzyabiEnd-date">
+          <div id="date" class="loading-spinner"></div>
+        </span>
+        <span class="label">:تاریخ پایان ارزیابی </span>
+
+      </div>
+
+
+    </div>
+
+    <!-- دکمه همبرگری -->
+    <div id="menuButton" class="menu-btn">&#9776;</div>
+    <!-- منو همبرگری -->
+    <div id="sideMenu" class="side-menu" style="padding: 150px 0 0 0;">
+
+      <a id="mainpage" href="5s_question.html">صفحه اصلی</a>
+      <a id="gozaresh" href="personal_report.html">گزارش ارزیابی من</a>
+      <a id="logout" href="index.html">خروج</a>
+    </div>
+
+  </div>
+
+  <!-- محتوای اصلی -->
+  <div id="main">
+    <h2>انتخاب واحد اصلی</h2>
+    <div id="factory-container">
+      <div class="loading" id="factoryLoading">
+        <div class="loading-spinner"></div>
+        <p>...در حال بارگذاری واحد های اصلی</p>
+      </div>
+    </div>
+    <hr class="divider" id="factoryDivider" style="display:none;"> <!-- ⬅️ خط جداکننده -->
+    <div id="area-container"></div>
+    <div id="questions-container"></div>
+  </div>
+
+  <div id="alertModal" class="modal">
+    <div class="modal-content">
+      <h3>توجه</h3>
+      <p id="modalMessage"></p>
+      <button class="close-btn" onclick="closeModal()">باشه</button>
+    </div>
+  </div>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/jalaali-js@1.1.0/dist/jalaali.min.js"></script>
+  <script src="./assets/js/5s_question.js" defer></script>
+</body>
+
+</html>

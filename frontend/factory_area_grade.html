@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نمودار عملکرد واحدها</title>
+  <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+  <link rel="stylesheet" href="./assets/vendor/jalalidatepicker/jalalidatepicker.min.css">
+  <script src="./assets/vendor/jalalidatepicker/jalalidatepicker.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="./assets/css/factory_area_grade.css">
+</head>
+
+<body>
+  <!-- داشبورد کاربر -->
+  <div id="dashboard" style="display: none;">
+    <div class="avatar">
+      <img src="./assets/images/icon-150-150.png" alt="User Avatar">
+    </div>
+    <div class="user-info">
+      <p class="username">نام کاربر</p>
+      <p class="phone"></p>
+    </div>
+
+    <!-- دکمه همبرگری -->
+    <div id="menuButton" class="menu-btn">&#9776;</div>
+    <!-- منو همبرگری -->
+    <div id="sideMenu" class="side-menu" style="padding: 150px 0 0 0;">
+
+      <a id="mainpage" href="5s_question.html">صفحه اصلی</a>
+      <a id="gozaresh" href="personal_report.html">گزارش ارزیابی من</a>
+      <!-- <a id="unitChart" href="unit_chart.html">نمودار عملکرد واحدها</a> -->
+      <a id="logout" href="index.html">خروج</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>نمودار عملکرد واحدهای اصلی</h2>
+
+    <div class="selectors-wrapper">
+      <!-- انتخاب واحد اصلی -->
+      <div class="selector-container">
+        <label for="unitSelect">واحد اصلی:</label>
+        <select id="unitSelect">
+          <option value="">لطفاً یک واحد را انتخاب کنید</option>
+        </select>
+      </div>
+
+      <!-- انتخاب زیرواحد/قسمت (به صورت پویا نمایش داده می‌شود) -->
+      <div class="selector-container" id="subunitContainer" style="display:flex;">
+        <label for="subunitSelect">قسمت :</label>
+        <select id="subunitSelect">
+          <option value="">همه قسمتها</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- فیلتر تاریخ -->
+    <div class="filter-container">
+      <label>از تاریخ:</label>
+      <input type="text" id="startDate" data-jdp placeholder="۱۴۰۳/۰۱/۰۱">
+
+      <label>تا تاریخ:</label>
+      <input type="text" id="endDate" data-jdp placeholder="۱۴۰۳/۱۲/۲۹">
+
+      <button onclick="loadChartData()" id="loadDataBtn">
+        اعمال فیلتر
+      </button>
+    </div>
+
+    <!-- لودینگ -->
+    <div id="loading" style="display: none;">
+      <div class="loading-spinner"></div>
+      در حال بارگذاری اطلاعات...
+    </div>
+
+    <!-- نمودار -->
+    <div class="chart-container" id="chartContainer" style="display: none;">
+      <canvas id="performanceChart"></canvas>
+    </div>
+
+    <!-- آمار -->
+    <div class="stats-container" id="statsContainer" style="display: none;">
+
+      <div class="stat-card">
+        <h3>بیشترین امتیاز</h3>
+        <div class="value" id="maxScore">۰</div>
+      </div>
+      <div class="stat-card">
+        <h3>کمترین امتیاز</h3>
+        <div class="value" id="minScore">۰</div>
+      </div>
+      <div class="stat-card">
+        <h3>میانگین امتیاز</h3>
+        <div class="value" id="avgScore">۰</div>
+      </div>
+      <div class="stat-card">
+        <h3>تعداد ارزیابی‌ها</h3>
+        <div class="value" id="totalCount">۰</div>
+      </div>
+    </div>
+
+    <!-- پیام عدم وجود داده -->
+    <div id="noDataMessage" class="no-data" style="display: none;">
+      هیچ داده‌ای برای این واحد در بازه زمانی انتخاب شده وجود ندارد.
+    </div>
+  </div>
+
+  <script src="./assets/js/factory_area_grade.js" defer></script>
+</body>
+
+</html>
