@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورود به سیستم - 5S</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- <link rel="stylesheet" href="https://cdn.fontcdn.ir/Font/Yekan/Yekan.css"> -->
+        <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+    <link rel="stylesheet" href="./assets/css/index.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="logo">
+            <i class="fas fa-user-lock"></i>
+        </div>
+        <h2>ورود به سیستم</h2>
+
+        <div class="input-group">
+            <input type="number" id="phone" placeholder="شماره موبایل (09xxxxxxxxx)" pattern="09[0-9]{9}">
+            <i class="input-icon fas fa-phone"></i>
+        </div>
+
+        <div class="input-group">
+            <input type="password" id="pass" placeholder="رمز عبور">
+            <i class="input-icon fas fa-lock"></i>
+            <i class="password-toggle fas fa-eye" onclick="togglePassword()"></i>
+        </div>
+
+        <button onclick="login()">ورود</button>
+
+        <!-- فعال سازی ثبت نام -->
+        <!-- <div class="register-link">
+            آیا ثبت نام نکرده اید؟ <a href="registration.html">ثبت نام</a>
+        </div> -->
+
+
+        <!--  غیرفعال سازی ثبت نام -->
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <h3>ثبت‌نام غیرفعال است</h3>
+                <p>در حال حاضر امکان ثبت‌نام کاربر جدید وجود ندارد. لطفا با مدیریت شبکه تماس بگیرید.</p>
+                <button onclick="closeModal()">باشه</button>
+            </div>
+        </div>
+        <div class="register-link">
+            آیا ثبت نام نکرده اید؟ <a href="#" onclick="showModal()">ثبت نام</a>
+        </div>
+       
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <span>در حال بررسی اطلاعات...</span>
+        </div>
+
+        <p id="status"></p>
+
+        <div class="footer">
+            سیستم ارزیابی مجتمع فولاد روهینا ( Version 1.1.0 )
+        </div>
+    </div>
+
+
+
+
+    <script src="./assets/js/index.js" defer></script>
+</body>
+
+</html>

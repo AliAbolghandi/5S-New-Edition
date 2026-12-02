@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>داشبورد مدیریت 5S</title>
+    <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+    <link rel="stylesheet" href="./assets/css/adminstration.css">
+</head>
+
+<body>
+    <!-- داشبورد کاربر -->
+    <div id="dashboard">
+        <div class="avatar">
+            <img src="./assets/images/icon-150-150.png" alt="User Avatar">
+        </div>
+        <div class="user-info">
+            <p class="username">نام کاربر</p>
+            <p class="phone"></p>
+        </div>
+
+        <!-- دکمه همبرگری -->
+        <div id="menuButton" class="menu-btn">&#9776;</div>
+        <!-- منو همبرگری -->
+        <div id="sideMenu" class="side-menu" style="padding: 150px 0 0 0;">
+
+            <a id="mainpage" href="5s_question.html">صفحه اصلی</a>
+            <a id="gozaresh" href="personal_report.html">گزارش ارزیابی من</a>
+            <!-- <a id="admindashboard" href="adminstration.html">داشبورد مدیریت</a> -->
+            <a id="logout" href="index.html">خروج</a>
+        </div>
+    </div>
+
+    <!-- محتوای اصلی با تب‌ها -->
+    <div class="main-content">
+        <!-- تب‌ها -->
+        <div class="tabs-container">
+            <ul class="tabs">
+                <li class="tab-item active" data-tab="personal" data-src="visiting_area.html">
+                    <span>📆</span>
+                    برگزاری گشت
+                </li>
+                <li class="tab-item" data-tab="unit" data-src="factory_area_grade.html">
+                    <span>📈</span>
+                    نمودار عملکرد
+                </li>
+                <li class="tab-item" data-tab="overview" data-src="factory_grade.html">
+                    <span>📝</span>
+                    گزارش کلی
+                </li>
+            </ul>
+        </div>
+
+        <!-- پنل‌های تب با iframe -->
+        <div class="tab-panels">
+            <div class="tab-panel active" id="panel-personal">
+                <div class="iframe-container">
+                    <iframe id="iframe-personal" src="visiting_area.html"></iframe>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-unit">
+                <div class="iframe-container">
+                    <iframe id="iframe-unit" src="factory_area_grade.html"></iframe>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-overview">
+                <div class="iframe-container">
+                    <iframe id="iframe-overview" src="factory_grade.html"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./assets/js/adminstration.js" defer></script>
+</body>
+
+</html>

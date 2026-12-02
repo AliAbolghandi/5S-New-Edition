@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>گزارش ارزیابی من</title>
+  <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+  <link rel="stylesheet" href="./assets/css/personal_report.css">
+</head>
+
+<body>
+  <!-- داشبورد کاربر -->
+  <div id="dashboard">
+    <!--      <h2>کاربر</h2>  -->
+    <div class="avatar">
+      <img src="./assets/images/icon-150-150.png" alt="User Avatar">
+    </div>
+    <div class="user-info">
+      <p class="username">نام کاربر</p>
+      <p class="phone"></p>
+
+
+
+    </div>
+
+    <!-- دکمه همبرگری -->
+    <div id="menuButton" class="menu-btn">&#9776;</div>
+    <!-- منو همبرگری -->
+    <div id="sideMenu" class="side-menu" style="padding: 150px 0 0 0;">
+
+
+      <a id="mainpage" href="5s_question.html">صفحه اصلی</a>
+
+      <a id="gozaresh" href="personal_report.html">گزارش ارزیابی من</a>
+
+      <a id="logout" href="index.html">خروج</a>
+    </div>
+
+  </div>
+
+
+
+
+  <div id="loading">
+    <div class="loading-spinner"></div>
+    در حال بارگذاری اطلاعات...
+  </div>
+
+  <table id="gradesTable" style="display:none;">
+    <thead>
+      <tr>
+        <th>ردیف</th>
+        <th>تاریخ گشت</th>
+        <th>تاریخ امتیازدهی</th>
+        <th>واحد اصلی</th>
+        <th>قسمت</th>
+        <th>مجموع امتیاز (%)</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <script src="./assets/js/personal_report.js" defer></script>
+</body>
+
+</html>

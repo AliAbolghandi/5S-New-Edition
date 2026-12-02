@@ -3,20 +3,21 @@
   "short_name": "ارزیابی 5S",
   "lang": "fa",
   "dir": "rtl",
-  "start_url": "./index.html",
+  "start_url": "./frontend/index.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4361ee",
   "icons": [
     {
-      "src": "./img/icon-192-192.png",
+      "src": "./frontend/assets/images/icon-192-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "./img/icon-512-512.png",
+      "src": "./frontend/assets/images/icon-512-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "scope": "./"
 }

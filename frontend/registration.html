@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فرم ثبت نام</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@4.0.0-alpha.28/Vazirmatn-font-face.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+     <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
+  <link rel="stylesheet" href="./assets/css/registration.css">
+</head>
+
+<body>
+  <div class="container">
+    <div class="logo">
+      <i class="fas fa-user-edit"></i>
+    </div>
+    <h2> ثبت نام</h2>
+
+    <div class="input-group">
+      <input type="text" id="tbxName" placeholder="نام">
+      <i class="input-icon fas fa-user"></i>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="tbxFamily" placeholder="نام خانوادگی">
+      <i class="input-icon fas fa-users"></i>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="tbxPhone" placeholder="شماره همراه (09xxxxxxxxx)" pattern="09[0-9]{9}">
+      <i class="input-icon fas fa-phone"></i>
+    </div>
+
+    <div class="input-group">
+      <input type="password" id="tbxPass" placeholder="رمز عبور">
+      <i class="input-icon fas fa-lock"></i>
+      <i class="password-toggle fas fa-eye" onclick="togglePassword()"></i>
+    </div>
+
+    <div class="input-group">
+      <input type="password" id="tbxRePass" placeholder="تکرار رمز عبور">
+      <i class="input-icon fas fa-lock"></i>
+      <i class="password-toggle fas fa-eye" onclick="toggleRePassword()"></i>
+    </div>
+
+    <button onclick="submitData()">ثبت اطلاعات</button>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <span>در حال ثبت اطلاعات...</span>
+    </div>
+
+    <p id="status"></p>
+
+    <div class="footer">
+      صفحه ثبت نام ارزیابی مجتمع فولاد روهینا ( Version 1.1.0 ) </div>
+  </div>
+
+  <script src="./assets/js/registration.js" defer></script>
+</body>
+
+</html>
