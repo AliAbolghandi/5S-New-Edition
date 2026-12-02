@@ -391,7 +391,7 @@
 
     // Service Worker
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js')
+      navigator.serviceWorker.register('../sw.js', { scope: '../' })
         .then(() => console.log('Service Worker ثبت شد'))
         .catch(err => console.error('ثبت Service Worker شکست خورد:', err));
     }
