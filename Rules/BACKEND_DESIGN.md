@@ -1,9 +1,9 @@
 # 5S Backend Architecture Design
 
-**Status:** Architecture baseline — Node.js selected; implementation details pending user decisions  
+**Status:** Architecture baseline — Node.js and NestJS selected; implementation details pending user decisions  
 **Date:** 2026-12-05  
 **Target database:** Microsoft SQL Server (user-confirmed)  
-**Branch:** `feature/backend-design`
+**Branch:** `main`
 
 ## 1. Purpose and boundaries
 
@@ -141,8 +141,7 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 
 The following must be confirmed; do not infer them:
 
-1. **Node.js framework:** Express, Fastify, NestJS, or another explicitly selected framework.
-2. **Hosting/deployment:** Windows Server/IIS, another server/runtime, or another hosting arrangement.
+1. **Hosting/deployment:** Windows Server/IIS, another server/runtime, or another hosting arrangement.
 3. **SQL Server target:** version, host/instance, database name, authentication mode, and network/security constraints. Do not put credentials in this document or Git.
 4. **User source:** authoritative Users spreadsheet/export, exact headers, account/role data, and migration/reset policy for existing plaintext passwords.
 5. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
