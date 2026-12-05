@@ -143,3 +143,12 @@ This documentation-only update does not include application code changes or runt
 
 - **2026-12-05:** Recorded confirmed assessment rules (32 questions per area, five S categories with 20 points each, six score choices 0–5, question-specific weights, and the weighted score formula); recorded the requirement to preserve original and corrected assessment revisions; recorded SQL Server as the selected target database while explicitly noting that backend runtime/deployment details remain unknown; documented the user's instruction not to rotate Telegram/Bale credentials while keeping SEC-001 open. Documentation only; no application behavior changed.
 - **2026-12-02:** Recorded repository state after frontend/backend folder separation and CSS/JavaScript extraction. Added explicit notes for missing page references, Apps Script deployment separation, PWA path/cache concerns, and security findings visible in the source.
+
+
+## 11. Backend design progress (2026-12-05)
+
+- Added `Rules/BACKEND_DESIGN.md` on branch `feature/backend-design` as a logical architecture and migration baseline.
+- The design maps the current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
+- The document intentionally does not create SQL DDL or select a backend runtime/hosting platform. Runtime/framework, deployment topology, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
+- No application code, SQL schema, live endpoint, deployment, or migration was changed or tested.
+- Work is isolated on `feature/backend-design`; it has not been merged to `main`.
