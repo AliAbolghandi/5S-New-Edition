@@ -63,3 +63,20 @@ These indicators are not substitutes for clear explanations. The text must remai
 ## Language
 - Respond in the user's language.
 - For Persian, maintain proper right-to-left writing and use standard technical terminology.
+
+## GitHub Change Reporting
+
+Whenever repository changes are committed to GitHub, the response must include a concise list of the principal files changed.
+
+Use this exact heading and Markdown list format:
+
+**فایل‌های اصلی تغییرکرده:**
+
+- `path/to/file.ext`
+- `another/path/file.ext`
+
+Rules:
+- List the actual changed file paths from the commit; never infer or invent paths.
+- Include all materially changed source, configuration, migration, and project-documentation files. If the commit changes many files, list the principal files and state the total changed-file count.
+- Show this section in every response that reports a GitHub commit, alongside the branch/commit status and verification status.
+- Do not show this section when no GitHub repository change was made.
