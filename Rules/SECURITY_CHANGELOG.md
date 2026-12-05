@@ -122,7 +122,7 @@ No item above is marked fixed by this documentation update.
 - The login identifier is the user's mobile number, exactly 11 ASCII digits in the format `09XXXXXXXXX`.
 - The minimum password length is 8 characters.
 - Closing the browser must require a fresh login; inactivity alone must not expire the session. The underlying session mechanism remains to be designed.
-- The one-time initial ADMIN bootstrap CLI is source-committed. It uses Argon2id, hidden password entry and confirmation, a serializable transaction, an exclusive transaction-owned SQL application lock, and an ADMIN-existence check. It has not been run or verified against SQL Server. The command is restricted to the confirmed local development target and requires typing `db5S` to continue.
+- The one-time initial ADMIN bootstrap CLI is source-committed. It uses Argon2id, hidden password entry and confirmation, a serializable transaction, an exclusive transaction-owned SQL application lock, and an ADMIN-existence check. The user confirmed that it ran successfully and created the initial ADMIN in local `db5S`. Independent database inspection has not been performed. The command is restricted to the confirmed local development target and requires typing `db5S` to continue.
 - These decisions and the bootstrap source do not resolve the existing Apps Script plaintext-password exposure. SEC-002 remains OPEN. No existing SEC finding is closed by this change.
 
 
@@ -162,3 +162,6 @@ The following have not been verified and must not be described as secure:
 - Added manual SQL migration `backend/sql/migrations/002_create_app_sessions.sql`. It has **not** been executed. The NestJS endpoints cannot operate until the migration is reviewed and applied to the intended database.
 - The user declined login rate limiting for now. No failed-attempt throttling is implemented; SEC-008 remains OPEN. This deferral is not a security mitigation.
 - No existing SEC finding is closed by this implementation. Runtime, integration, browser, CSRF, and production verification remain pending.
+
+
+- **2026-12-05 follow-up:** The user confirmed successful execution of the initial ADMIN bootstrap CLI: `Initial ADMIN account created successfully.` This supersedes the earlier pre-execution status above. The created account has not been independently inspected in SQL Server.
