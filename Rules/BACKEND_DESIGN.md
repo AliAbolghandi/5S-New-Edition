@@ -190,3 +190,12 @@ This is only a foundation. Login/session, initial ADMIN bootstrap, permission gu
 - Login/session, initial ADMIN bootstrap, role permission guards, and 5S domain APIs: not implemented.
 - SQL connectivity, authentication, integration, browser, migration, and production tests: not performed.
 - No live deployment or cutover has been performed.
+
+
+## 13. Local SQL connectivity diagnostic (2026-12-05)
+
+- User-reported direct PowerShell ODBC test to `db5S` succeeded using Windows Integrated Authentication, `Encrypt=Yes`, and `TrustServerCertificate=Yes`.
+- User-reported standalone Node.js test using `mssql/msnodesqlv8@6.3.0` and an explicit ODBC connection string succeeded.
+- The previous NestJS structured configuration failed with ODBC error `-2146893019`, despite the direct connection-string test succeeding.
+- The NestJS database service was updated on `main` to construct and pass an explicit ODBC connection string. This is a source change only; the updated NestJS service and `/health` endpoint still require local verification.
+- `DB_TRUST_SERVER_CERTIFICATE=true` is a local-development workaround only. Production must validate a trusted SQL Server certificate.
