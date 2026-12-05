@@ -99,8 +99,9 @@ These details describe the current source code, not independently verified sprea
 ### Not yet confirmed — do not assume
 
 - NestJS application structure, package/version choices, and concrete implementation conventions.
+- Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
 - SQL Server version, host, instance, database name, and network/security topology.
-- API hosting environment and deployment method.
+- Exact IIS site/domain and URL layout, reverse-proxy configuration, NestJS process supervision, TLS termination, and service identity/permissions.
 - Authentication/session mechanism and authoritative role/permission model.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
@@ -148,8 +149,10 @@ This documentation-only update does not include application code changes or runt
 ## 11. Backend design progress (2026-12-05)
 
 - User selected **Node.js** as the backend runtime and **NestJS** as its framework.
+- User confirmed the development workflow: frontend through local VS Code Live Server, NestJS as a separate local process.
+- User confirmed the production target: Windows Server with IIS; detailed IIS reverse-proxy and process-supervision settings remain open.
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
-- Hosting/deployment topology, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
+- Exact IIS deployment configuration, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
 - No application code, SQL schema, live endpoint, deployment, or migration was changed or tested.
 - Repository change policy confirmed by user: commit project changes directly to `main`; do not leave requested completed changes only on a feature branch.
