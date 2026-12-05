@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import * as Joi from 'joi';
+import { DatabaseModule } from './database/database.module';
+import { HealthController } from './health/health.controller';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
+        PORT: Joi.number().port().default(3000),
+        DB_SERVER: Joi.string().trim().required(),
+        DB_DATABASE: Joi.string().trim().required(),
+        DB_ODBC_DRIVER: Joi.string().trim().required(),
+        DB_ENCRYPT: Joi.boolean().default(true),
+        DB_TRUST_SERVER_CERTIFICATE: Joi.boolean().default(false),
+        FRONTEND_ORIGINS: Joi.string().trim().required(),
+      }),
+    }),
+    DatabaseModule,
+  ],
+  controllers: [HealthController],
+})
+export class AppModule {}
