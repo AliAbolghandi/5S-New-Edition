@@ -215,7 +215,7 @@ The following login requirements were explicitly confirmed by the user:
 A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/scripts/bootstrap-admin.cjs` and committed to `main`. It prompts for the administrator's first name, last name, mobile number, and a hidden password confirmation; hashes the password using Argon2id; uses the existing SQL Server Windows Integrated Authentication connection configuration; and performs the ADMIN-existence guard and insert inside a serializable transaction protected by a SQL Server application lock. It refuses to proceed if an ADMIN already exists. The command does not import users from Excel and does not execute the schema migration.
 
 - Package dependency `argon2` and npm script `admin:bootstrap` have been added.
-- The command is source-committed but has **not** yet been installed, built, or run against SQL Server. No ADMIN account has been created by this work.
+- The command was installed and executed by the user against local `db5S`; the user confirmed `Initial ADMIN account created successfully.`
 - The user previously confirmed the local NestJS build/startup and database-backed `GET /health` result `{ "status": "ok", "database": "connected" }`; local SQL connectivity is verified. This does not verify the new CLI.
 - The command is hard-restricted in source to `NODE_ENV=development`, server `ws-abolghandii-01`, and database `db5S`; it also requires the operator to type `db5S` before continuing. Production execution is not authorized.
 
