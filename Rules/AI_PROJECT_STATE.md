@@ -90,7 +90,7 @@ These details describe the current source code, not independently verified sprea
 ### Confirmed
 
 - Microsoft SQL Server is the target database.
-- Development SQL Server: installed on the developer's own computer; instance, version, database name, and authentication mode are still to be confirmed.
+- Development SQL Server: installed on computer `ws-abolghandii-01`; the default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. SQL Server version, database name, and authentication mode remain unconfirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
 - The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
@@ -99,9 +99,8 @@ These details describe the current source code, not independently verified sprea
 
 ### Not yet confirmed — do not assume
 
-- NestJS application structure, package/version choices, and concrete implementation conventions.
 - Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
-- Local SQL Server version, instance name, database name, authentication mode, and connection/security settings.
+- Local SQL Server version, database name, authentication mode, and connection/security settings. The computer and default instance are confirmed as `ws-abolghandii-01`.
 - Authentication/session mechanism and authoritative role/permission model.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
@@ -142,7 +141,7 @@ This documentation-only update does not include application code changes or runt
 
 ## 10. Change log
 
-- **2026-12-05:** Recorded confirmed assessment rules (32 questions per area, five S categories with 20 points each, six score choices 0–5, question-specific weights, and the weighted score formula); recorded the requirement to preserve original and corrected assessment revisions; recorded SQL Server as the selected target database while explicitly noting that backend runtime/deployment details remain unknown; documented the user's instruction not to rotate Telegram/Bale credentials while keeping SEC-001 open. Documentation only; no application behavior changed.
+- **2026-12-05:** Recorded confirmed assessment rules (32 questions per area, five S categories with 20 points each, six score choices 0–5, question-specific weights, and the weighted score formula); recorded the requirement to preserve original and corrected assessment revisions; confirmed SQL Server as the target database, Node.js/NestJS as the backend runtime/framework, local Live Server + separate NestJS development process, and Windows Server/IIS as the production target; recorded the development SQL Server computer `ws-abolghandii-01` with its default instance. SQL Server version, database name, and authentication mode remain open. Documented the user's instruction not to rotate Telegram/Bale credentials while keeping SEC-001 open. Documentation only; no application behavior changed.
 - **2026-12-02:** Recorded repository state after frontend/backend folder separation and CSS/JavaScript extraction. Added explicit notes for missing page references, Apps Script deployment separation, PWA path/cache concerns, and security findings visible in the source.
 
 
@@ -151,7 +150,7 @@ This documentation-only update does not include application code changes or runt
 - User selected **Node.js** as the backend runtime and **NestJS** as its framework.
 - User confirmed the development workflow: frontend through local VS Code Live Server, NestJS as a separate local process.
 - User confirmed the production target: Windows Server with IIS; detailed IIS reverse-proxy and process-supervision settings remain open.
-- User confirmed the development SQL Server will be installed on the same computer; SQL Server version, instance, database name, and authentication mode remain open.
+- User confirmed the development SQL Server is on computer `ws-abolghandii-01`; the instance is the default instance (`InstanceName = NULL`). SQL Server version, database name, and authentication mode remain open.
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
 - Exact IIS deployment configuration, local SQL Server instance/database/authentication details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
