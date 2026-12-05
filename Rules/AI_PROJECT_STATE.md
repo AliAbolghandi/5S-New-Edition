@@ -231,3 +231,14 @@ A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/
 - No inactivity timeout or automatic session expiration is implemented. Browser session-restore behavior can preserve session cookies across restarts; explicit logout is required for guaranteed server-side revocation.
 - The user declined login rate limiting for now. It is intentionally deferred and SEC-008 remains OPEN.
 - Local source, build, database, endpoint, cookie, CSRF, and production verification for this implementation are pending. The current Apps Script/Google Sheets backend remains the live backend; no cutover or deployment was performed.
+
+
+## 17. Frontend SQL-backed login transition — first phase (2026-12-05)
+
+- The user ran and confirmed local authentication API tests: login HTTP 201, current-session lookup HTTP 200, logout HTTP 201, and subsequent current-session lookup HTTP 401.
+- Frontend login now uses NestJS `POST /auth/login`; the assessment page validates its session through `GET /auth/me` before loading Google Sheets assessment data; logout calls `POST /auth/logout`.
+- Frontend identity display and ADMIN navigation use the current-user response rather than localStorage identity/role values. Assessment submission still sends the authenticated user's display name to the existing Apps Script endpoint.
+- Frontend API base URL is fixed to `http://127.0.0.1:3000` for local Live Server. Production API routing, HTTPS, and IIS reverse proxy are not implemented.
+- Google Sheets/Apps Script remains active for question data, visit schedules, assessment writes, and reports/admin features. No Google connection was removed and no data migration or cutover was performed.
+- User must download the updated repository ZIP, replace local frontend files while preserving `.env`, and test login, page access, logout, and Google-backed assessment behavior.
+- Verification: source changes only. Browser regression and production verification have not been performed. Legacy Apps Script endpoints do not validate the SQL Server session; this is not complete server-side authorization.

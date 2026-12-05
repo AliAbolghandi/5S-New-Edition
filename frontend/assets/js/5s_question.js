@@ -7,6 +7,7 @@
     let selectedArea = "";
     let TarikhBazdid = "";
     let TrikhArzyabi = "";
+    let authenticatedUser = null;
 
     // شیء برای ذخیره کارخانه‌ها و نواحی مجاز در تاریخ جاری
     let allowedFactoriesAndAreas = {
@@ -312,9 +313,7 @@
       document.getElementById("successMessage").style.display = "none";
 
       const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxIVwdnM4Nf2I3jrHXa5zK1oH0GSRbuB7NS_PrbQhkEJwaf-J9meWSkXrtn6FNsuUBi/exec";
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
-      const user = name + " " + family;
+      const user = authenticatedUser ? authenticatedUser.firstName + " " + authenticatedUser.lastName : "";
 
       let rows = [];
 
@@ -383,13 +382,29 @@
       }
     }
 
-    // بارگذاری اولیه داده‌ها
-    document.addEventListener("DOMContentLoaded", () => {
-      loadData();
-    });
+    // Verify SQL Server session before loading assessment data.
+document.addEventListener("DOMContentLoaded",async()=>{
+ try{
+  const result=await window.AuthClient.me();authenticatedUser=result.user;
+  const welcome=document.querySelector("#dashboard .username");
+  if(welcome)welcome.textContent=authenticatedUser.firstName+" "+authenticatedUser.lastName+" عزیز خوش آمدید";
+  const phoneText=document.querySelector("#dashboard .phone");
+  if(phoneText)phoneText.textContent="از این که در بالا بردن کیفیت عملکرد مجتمع فولاد روهینا مشارکت می کنید بی نهایت سپاسگذاریم";
+  if(authenticatedUser.roleCode==="ADMIN"){
+   const adminBtn=document.createElement("a");adminBtn.href="adminstration.html";adminBtn.textContent="داشبورد مدیریت";adminBtn.id="admin-panel-btn";
+   sideMenu.insertBefore(adminBtn,document.getElementById("logout"));
+  }
+  loadData();
+ }catch(error){window.location.replace("index.html");}
+});
+const logoutLink=document.getElementById("logout");
+if(logoutLink)logoutLink.addEventListener("click",async(event)=>{
+ event.preventDefault();logoutLink.style.pointerEvents="none";
+ try{await window.AuthClient.logout();window.location.replace("index.html");}
+ catch(error){logoutLink.style.pointerEvents="";showModal(error.message||"خروج از حساب انجام نشد. دوباره تلاش کنید.");}
+});
 
-
-    // Service Worker
+// Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('../sw.js', { scope: '../' })
         .then(() => console.log('Service Worker ثبت شد'))
@@ -424,26 +439,4 @@
       event.stopPropagation();
     });
 
-    // تنظیم اطلاعات کاربر و دسترسی ادمین
-    document.addEventListener("DOMContentLoaded", () => {
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
-      const phone = localStorage.getItem("phone") || "شماره موبایل";
-
-      document.querySelector("#dashboard .username").textContent =
-        name + " " + family + " عزیز خوش آمدید ";
-      document.querySelector("#dashboard .phone").textContent =
-        "از این که در بالا بردن کیفیت عملکرد مجتمع فولاد روهینا مشارکت می کنید بی نهایت سپاسگذاریم";
-
-      const role = localStorage.getItem("access");
-      if (role && role.toUpperCase() === "ADMIN") {
-        const sideMenu = document.getElementById("sideMenu");
-        const adminBtn = document.createElement("a");
-        adminBtn.href = "adminstration.html";
-        adminBtn.textContent = "داشبورد مدیریت";
-        adminBtn.id = "admin-panel-btn";
-        const logoutBtn = document.getElementById("logout");
-        sideMenu.insertBefore(adminBtn, logoutBtn);
-      }
-    });
-
+    

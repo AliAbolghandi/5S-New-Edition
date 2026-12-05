@@ -165,3 +165,12 @@ The following have not been verified and must not be described as secure:
 
 
 - **2026-12-05 follow-up:** The user confirmed successful execution of the initial ADMIN bootstrap CLI: `Initial ADMIN account created successfully.` This supersedes the earlier pre-execution status above. The created account has not been independently inspected in SQL Server.
+
+
+## Frontend SQL-backed login transition — first phase (2026-12-05)
+
+- Frontend login now uses NestJS `POST /auth/login` and no longer sends login credentials to the legacy Google Apps Script login handler.
+- The assessment page calls `GET /auth/me` before loading assessment data, uses the returned user profile for display, and calls `POST /auth/logout` on logout.
+- The login and assessment-page path no longer writes or reads localStorage identity/role fields. The session token remains in the HttpOnly cookie and is not exposed to JavaScript.
+- **Important limitation:** question bank, visit schedule, assessment submission, and reporting still use Google Sheets/Apps Script. Those Apps Script endpoints do not validate the SQL Server session. This change does not provide server-side authorization for those legacy operations and does not close any existing SEC finding.
+- **Verification:** API login/session/logout sequence was confirmed by the user independently. Frontend source integration has not yet been browser-tested. Do not mark the frontend integration or any security finding VERIFIED FIXED until browser and endpoint tests are completed.
