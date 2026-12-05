@@ -117,6 +117,14 @@ The user has directed that security work be aligned with the final SQL Server-ba
 9. Secure handling of credentials and application secrets.
 
 No item above is marked fixed by this documentation update.
+### Additional confirmed authentication requirements (2026-12-05)
+
+- The login identifier is the user's mobile number, exactly 11 ASCII digits in the format `09XXXXXXXXX`.
+- The minimum password length is 8 characters.
+- Closing the browser must require a fresh login; inactivity alone must not expire the session. The underlying session mechanism remains to be designed.
+- The one-time initial ADMIN bootstrap CLI is source-committed. It uses Argon2id, hidden password entry and confirmation, a serializable transaction, an exclusive transaction-owned SQL application lock, and an ADMIN-existence check. It has not been run or verified against SQL Server.
+- These decisions and the bootstrap source do not resolve the existing Apps Script plaintext-password exposure. SEC-002 remains OPEN. No existing SEC finding is closed by this change.
+
 
 ## Review limitations and pending checks
 
@@ -133,6 +141,8 @@ The following have not been verified and must not be described as secure:
 - SQL Server backend security, because the backend has not yet been implemented.
 
 ## Changelog
+
+- **2026-12-05:** Recorded the user's confirmed login identifier and mobile-number format (`09` plus nine digits), minimum password length of 8 characters, browser-close reauthentication requirement, and no inactivity-based session expiry. Added the one-time Argon2id initial ADMIN bootstrap CLI to `main`; it has not been run or verified. SEC-001 through SEC-009 remain OPEN.
 
 - **2026-12-05:** Added an initial NestJS backend foundation directly to `main` with Helmet security headers, explicit-origin CORS configuration, and global DTO validation defaults. These are baseline controls only; they do not resolve or close any of SEC-001 through SEC-009. The backend has not been locally built or runtime-tested. All existing findings remain OPEN.
 - **2026-12-05:** Recorded the numeric-password-cell limitation found in `5s-Users.xlsx` and the strict migration guard added on `feature/user-auth-schema-migration`. SEC-002 remains OPEN; no account migration or authentication remediation has been executed or verified.
