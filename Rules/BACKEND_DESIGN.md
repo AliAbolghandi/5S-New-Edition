@@ -82,7 +82,7 @@ Browser Frontend (HTML / CSS / JavaScript)
 
 | Source sheet | Observed fields | Logical destination |
 |---|---|---|
-| `Users` (`5s-Users.xlsx`, separately supplied) | `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, `سطح دسترسی` | `dbo.AppUsers` and `dbo.AppRoles`; 2 Admin and 11 Evaluator accounts; password hashes only |
+| `Users` (`5s-Users.xlsx`, separately supplied) | Historical inspection only: `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, `سطح دسترسی` | User import explicitly canceled; do not seed `dbo.AppUsers` from this workbook |
 | `question` | Main unit, area, question number, category, question text, weight | Question bank and versioned question sets |
 | `visiting area` | Start date, end date, main unit, area, Admin, registration timestamp | Visit schedules |
 | `grade` | Visit date, evaluation date, auditor, main unit, area, question number, category, question text, weight, score, comment, calculated contribution column | Assessment headers and answer details |
@@ -147,8 +147,8 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 1. Confirm all source spreadsheets, sheet headers, data owners, Apps Script project/deployment boundaries, and source completeness.
 2. Export a read-only migration snapshot and record source row counts/checksums.
 3. Implement scoped SQL DDL and migration utilities only for confirmed domains. The initial `AppUsers`/`AppRoles` schema is present and the user reported executing it. User import from `5s-Users.xlsx` is canceled; do not run the retained import utility.
-4. Import into staging tables; normalize values without discarding original source values needed for traceability.
-5. Reconcile users, question sets, visits, detailed assessment rows, and summaries. Investigate duplicate/missing records.
+4. Import approved data domains into staging tables; normalize values without discarding original source values needed for traceability. User import from `5s-Users.xlsx` is excluded unless separately re-approved.
+5. Reconcile approved question sets, visits, detailed assessment rows, and summaries. Investigate duplicate/missing records.
 6. Recalculate every assessment from detailed answers and its historical question/weight snapshot; compare with legacy summary values and document discrepancies.
 7. Test authentication, authorization, score rules, revision preservation, reporting, concurrency, rate limiting, and audit.
 8. Run a controlled pilot and obtain explicit cutover approval.
