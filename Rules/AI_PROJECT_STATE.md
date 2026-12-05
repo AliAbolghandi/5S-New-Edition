@@ -98,7 +98,7 @@ These details describe the current source code, not independently verified sprea
 
 ### Not yet confirmed — do not assume
 
-- Backend runtime/framework (for example .NET or Node.js).
+- NestJS application structure, package/version choices, and concrete implementation conventions.
 - SQL Server version, host, instance, database name, and network/security topology.
 - API hosting environment and deployment method.
 - Authentication/session mechanism and authoritative role/permission model.
@@ -147,9 +147,9 @@ This documentation-only update does not include application code changes or runt
 
 ## 11. Backend design progress (2026-12-05)
 
-- User selected **Node.js** as the backend runtime.
+- User selected **Node.js** as the backend runtime and **NestJS** as its framework.
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
-- The Node.js framework, hosting/deployment topology, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
+- Hosting/deployment topology, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
 - No application code, SQL schema, live endpoint, deployment, or migration was changed or tested.
 - Repository change policy confirmed by user: commit project changes directly to `main`; do not leave requested completed changes only on a feature branch.
