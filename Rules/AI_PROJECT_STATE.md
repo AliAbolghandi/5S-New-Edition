@@ -101,7 +101,7 @@ These details describe the current source code, not independently verified sprea
 - Microsoft SQL Server is the target database.
 - Development SQL Server: Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. Database `db5S` was created successfully. The user reported executing `001_create_app_users.sql` and creating `dbo.AppUsers` and `dbo.AppRoles`. Windows Authentication is confirmed for local development; a separate SQL Login is not required. Node.js `v24.19.0`, npm `11.17.0`, and 64-bit `ODBC Driver 17 for SQL Server` are confirmed. The Windows account running NestJS must have the required permissions on `db5S`. Production service identity/permissions remain unconfirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
-- The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
+- The data migration must preserve location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments. Importing legacy user accounts from `5s-Users.xlsx` is canceled; target users will be managed through the new backend after its account-creation rules are approved.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
 - Corrected assessments must create retained revisions rather than overwrite prior records.
 - User workbook `5s-Users.xlsx` was inspected historically: 13 non-empty records; 2 have `Admin`, and the 11 blank access values were confirmed as `Evaluator`. The user subsequently canceled user import; do not import or seed these records.
@@ -138,7 +138,7 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 | Apps Script boundaries | Multiple files define global request handlers | Document each file's Apps Script project and deployment |
 | Authentication/authorization | Client stores identity/access fields in localStorage; server-side authorization is not evident in reviewed endpoints | Design and implement server-enforced authentication and role checks |
 | Data source configuration | Spreadsheet IDs and deployed web-app URLs are embedded in source | Move configuration/secrets appropriately without breaking existing deployments |
-| SQL Server migration | Initial user/role DDL and Excel migration utility exist on a feature branch; neither has been executed | Obtain a source workbook with password cells preserved as text, run the migration on the local SQL Server, and reconcile 13 accounts |
+| SQL Server migration | Initial user/role DDL is user-reported as executed; Excel user import is canceled | Implement and test the backend's approved new-user creation/bootstrap flow; do not import the 13 workbook accounts |
 | Historical corrections | Business rule requires original and corrected assessments to remain | Implement revision-preserving schema and workflows; verify with tests |
 
 ## 9. Verification status
