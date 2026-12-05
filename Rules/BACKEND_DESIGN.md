@@ -1,15 +1,15 @@
 # 5S Backend Architecture Design
 
-**Status:** Architecture baseline — Node.js/NestJS and SQL Server selected; initial user schema/migration utility added but not executed  
+**Status:** Architecture baseline — Node.js/NestJS and SQL Server selected; initial user schema reported executed; NestJS foundation committed to `main` but not runtime-tested  
 **Date:** 2026-12-05  
 **Target database:** Microsoft SQL Server (user-confirmed)  
-**Implementation branch for initial user migration:** `feature/user-auth-schema-migration`
+**Repository development branch:** `main` (user instruction: all project changes are committed directly to `main`)
 
 ## 1. Purpose and boundaries
 
 This document defines the backend responsibilities and data-domain requirements for migrating the 5S application from Google Apps Script/Google Sheets to a SQL Server-backed service.
 
-This is a logical design for a NestJS backend. Node.js and NestJS are confirmed by the user. The development setup is local Frontend delivery through VS Code Live Server, with the NestJS API running as a separate Node.js process. The target production environment is Windows Server with IIS; IIS will serve/proxy HTTP(S) traffic and forward API requests to the NestJS process. SQL Server will also be installed locally on the developer's computer for the development environment. Exact IIS reverse-proxy configuration, process supervision, Windows-integrated connection identity/permissions and connection settings, remaining application table DDL, and deployed API URLs remain unconfirmed. Initial user/role DDL is now present on the implementation branch but has not been executed. The user clarified that development SQL Server access will use Windows Authentication; a separate SQL Login is not required for local development. The Windows account running the NestJS process must be granted the required database permissions. Production service identity and permissions remain to be confirmed. The development database `db5S` was reported successfully created on the local SQL Server instance. The development SQL Server is Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`. It uses the default instance (`SERVERPROPERTY('InstanceName')` returned `NULL`); use `ws-abolghandii-01` as the server/instance connection name.
+This is a logical design for a NestJS backend. Node.js and NestJS are confirmed by the user. The development setup is local Frontend delivery through VS Code Live Server, with the NestJS API running as a separate Node.js process. The target production environment is Windows Server with IIS; IIS will serve/proxy HTTP(S) traffic and forward API requests to the NestJS process. SQL Server will also be installed locally on the developer's computer for the development environment. Exact IIS reverse-proxy configuration, process supervision, Windows-integrated connection identity/permissions and connection settings, remaining application table DDL, and deployed API URLs remain unconfirmed. The initial user/role DDL is present in the repository and the user reported executing it in `db5S`. A first NestJS scaffold is committed directly to `main`; local build and SQL connectivity are not yet verified. The user clarified that development SQL Server access will use Windows Authentication; a separate SQL Login is not required for local development. The Windows account running the NestJS process must be granted the required database permissions. Production service identity and permissions remain to be confirmed. The development database `db5S` was reported successfully created on the local SQL Server instance. The development SQL Server is Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`. It uses the default instance (`SERVERPROPERTY('InstanceName')` returned `NULL`); use `ws-abolghandii-01` as the server/instance connection name.
 
 The existing Google Apps Script services remain the current backend until migration and cutover are explicitly approved. Do not combine or rename the existing Apps Script handlers: deployment/project boundaries are not documented.
 
@@ -82,7 +82,7 @@ Browser Frontend (HTML / CSS / JavaScript)
 
 | Source sheet | Observed fields | Logical destination |
 |---|---|---|
-| `Users` (`5s-Users.xlsx`, separately supplied) | `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, `سطح دسترسی` | `dbo.AppUsers` and `dbo.AppRoles`; 2 Admin and 11 Evaluator accounts; password hashes only |
+| `Users` (`5s-Users.xlsx`, separately supplied) | Historical inspection only: `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, `سطح دسترسی` | User import explicitly canceled; do not seed `dbo.AppUsers` from this workbook |
 | `question` | Main unit, area, question number, category, question text, weight | Question bank and versioned question sets |
 | `visiting area` | Start date, end date, main unit, area, Admin, registration timestamp | Visit schedules |
 | `grade` | Visit date, evaluation date, auditor, main unit, area, question number, category, question text, weight, score, comment, calculated contribution column | Assessment headers and answer details |
@@ -98,7 +98,7 @@ The workbook was inspected on 2026-12-05. Counts below are non-header data recor
 - `sum_grade`: 190 summary rows.
 - `visiting area`: 111 populated records.
 - The `5S-Question.xlsx` workbook does not contain a `Users` sheet; user data was separately supplied in `5s-Users.xlsx` and inspected.
-- The user workbook contains 13 records. Eight password cells are numeric; leading-zero loss cannot be ruled out. The migration utility stops if a password is numeric or blank. A trusted source export with original password values represented as text is required to meet the user's same-password requirement.
+- The user workbook was inspected and found to contain 13 records. Eight password cells were numeric; leading-zero loss could not be ruled out. The user subsequently canceled importing users from this workbook. Do not run the retained user-import utility or use this workbook for authentication/seed data unless the user renews approval.
 - Eleven phone cells are numeric 10-digit values. The source frontend requires 11 digits beginning `09`; the migration utility only prefixes the zero when the explicit command-line option is provided. Two phone cells are already text values.
 - Blank access values are explicitly mapped to `Evaluator` by user confirmation. The other two records are `Admin`.
 - The workbook has additional mostly empty columns. Import only verified business fields; do not infer meaning from blank headers or formula columns.
@@ -147,7 +147,7 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 
 1. Confirm all source spreadsheets, sheet headers, data owners, Apps Script project/deployment boundaries, and source completeness.
 2. Export a read-only migration snapshot and record source row counts/checksums.
-3. Implement scoped SQL DDL and migration utilities only for confirmed domains. The initial `AppUsers`/`AppRoles` schema and user import utility are present on `feature/user-auth-schema-migration`; they still require execution and verification.
+3. Implement scoped SQL DDL and migration utilities only for confirmed domains. The initial `AppUsers`/`AppRoles` schema is present and the user reported executing it. User import from `5s-Users.xlsx` is canceled; do not run the retained import utility.
 4. Import into staging tables; normalize values without discarding original source values needed for traceability.
 5. Reconcile users, question sets, visits, detailed assessment rows, and summaries. Investigate duplicate/missing records.
 6. Recalculate every assessment from detailed answers and its historical question/weight snapshot; compare with legacy summary values and document discrepancies.
@@ -162,17 +162,31 @@ The following must be confirmed; do not infer them:
 
 1. **IIS deployment details:** exact site/domain and URL layout, reverse-proxy mechanism/modules, NestJS process supervision, TLS termination, and service identity/permissions.
 2. **Local SQL Server details:** Windows Authentication is confirmed for local development; no separate SQL Login is needed for this setup. Grant the Windows account running NestJS only the required permissions on `db5S`. Production service identity/permissions and remaining connection settings are not yet confirmed. The user reported that `db5S` was successfully created. Confirmed environment: Microsoft SQL Server 2022 RTM Standard Edition, 64-bit, version `16.0.1000.6`, on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance; server name `ws-abolghandii-01`. Do not put credentials in this document or Git.
-3. **User migration:** role names and mapping are confirmed. The current workbook does not reliably preserve all password values as text; obtain an authoritative export with original passwords preserved before running the migration. The exact role permission matrix remains open.
+3. **User migration:** import from `5s-Users.xlsx` is canceled by the user. Do not import those accounts unless approval is renewed. The exact role permission matrix remains open.
 4. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
 5. **Assessment identity/repeat policy:** whether the same user may submit more than one assessment for the same visit and location, and how concurrent/repeated submissions are distinguished.
 6. **Date contract:** storage convention/time zone for timestamps and whether Jalali dates are display-only or must also be retained as source values.
 7. **Notifications:** whether Telegram/Bale notifications remain in scope for the replacement backend and which authorized configuration mechanism will be used.
 
-## 11. Verification status
+## 11. NestJS foundation committed to main
+
+The following initial scaffold is now present under `backend/nestjs/`:
+
+- NestJS 11 application bootstrap and TypeScript configuration.
+- SQL Server connection pool using `mssql/msnodesqlv8` and Windows Integrated Authentication.
+- Local ODBC driver configuration: `ODBC Driver 17 for SQL Server`.
+- Database-backed `GET /health` diagnostic endpoint.
+- Explicit-origin CORS, Helmet, and global DTO validation defaults.
+- `.env.example` and `.gitignore` for local configuration and secret exclusion.
+
+This is only a foundation. Login/session, initial ADMIN bootstrap, permission guards, and 5S domain APIs are not implemented. Local npm installation, TypeScript build, SQL connection, and HTTP health check have not been run.
+
+## 12. Verification status
 
 - Repository and supplied workbooks (`5S-Question.xlsx`, `5s-Users.xlsx`) source inspection: performed.
 - Logical architecture and migration requirements: documented as a proposal.
-- Initial user/role DDL: added on `feature/user-auth-schema-migration`; not executed. The complete application schema is not created.
-- Backend runtime/API implementation: not started.
+- Initial user/role DDL: user-reported as executed; independent database inspection not performed. The complete application schema is not created.
+- NestJS backend foundation: committed directly to `main`; local installation, build, and SQL connectivity are not yet tested.
+- Login/session, initial ADMIN bootstrap, role permission guards, and 5S domain APIs: not implemented.
 - SQL connectivity, authentication, integration, browser, migration, and production tests: not performed.
 - No live deployment or cutover has been performed.
