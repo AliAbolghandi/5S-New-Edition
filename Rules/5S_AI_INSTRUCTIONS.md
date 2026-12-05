@@ -10,7 +10,7 @@
 2. Treat the current repository source as the implementation truth. A requirement, remembered discussion, or comment is not proof that a feature works.
 3. Do not guess missing requirements, data schemas, spreadsheet columns, deployment mappings, permissions, credentials, or runtime behavior. Ask one precise question when missing information blocks safe implementation.
 4. Inspect the complete relevant HTML, CSS, JavaScript, and Apps Script code before editing. Trace callers and consumers so existing behavior is not unintentionally broken.
-5. Work on a dedicated branch for changes. Do not commit directly to `main`. Do not merge or deploy without explicit authorization.
+5. Make all repository changes directly on the `main` branch, as explicitly instructed by the user. Do not create feature branches or pull requests for routine project changes. This instruction supersedes earlier branch-based workflow notes. GitHub changes do not authorize production deployment or database execution; those still require explicit approval.
 6. Do not report a change as tested unless the corresponding test was actually run. Distinguish source inspection from browser, Apps Script, integration, and production verification.
 7. Update `AI_PROJECT_STATE.md` when architecture, behavior, dependencies, deployment, or known limitations materially change. Update `SECURITY_CHANGELOG.md` whenever a security finding is discovered, mitigated, or verified closed.
 8. Keep responses concise, direct, and in Persian unless the user requests another language. Follow `Rules/Answer_Skill.md`.
@@ -21,7 +21,7 @@
 
 - The repository currently contains a browser frontend and Google Apps Script source under `backend/google-apps-script/`.
 - The current application reads and writes Google Sheets through Apps Script.
-- There is no implemented SQL Server schema, SQL Server connection layer, or replacement REST backend in the current source.
+- A first NestJS backend foundation now exists under `backend/nestjs/` on `main`, including SQL Server Windows Integrated Authentication configuration and a database-backed `/health` endpoint. It has not yet been installed, built, or run on the user's machine; this is not a completed replacement backend.
 - Multiple Apps Script files contain global handler names such as `doPost` and `doGet`. The repository does not establish which files belong to separate deployed Apps Script projects. Do not combine these files or rename handlers until deployment boundaries are confirmed.
 - Frontend Apps Script endpoint URLs are embedded in JavaScript. Do not invent replacement URLs or deployment IDs.
 
@@ -31,8 +31,8 @@
 - SQL Server migration is a planned architecture change, not an already implemented or tested feature.
 - The browser must communicate with SQL Server through a server-side API. Never expose database credentials or connect directly to SQL Server from browser code.
 - The user has confirmed Node.js with NestJS, local frontend delivery through VS Code Live Server, and a Windows Server/IIS production target with IIS reverse-proxying to a separate NestJS process. Exact IIS rules, process supervision, production service identity, and API routes remain open.
-- Development SQL Server is SQL Server 2022 Standard on `ws-abolghandii-01`, default instance, database `db5S` (created). Local SQL connectivity uses Windows Authentication; no SQL Login is required. Do not put credentials in source control.
-- The first user/role SQL DDL and one-time Excel migration utility are present on a dedicated feature branch. They are not yet executed or integration-tested.
+- Development SQL Server is SQL Server 2022 Standard on `ws-abolghandii-01`, default instance, database `db5S` (created). Local SQL connectivity uses Windows Authentication; no SQL Login is required. Node.js `v24.19.0`, npm `11.17.0`, and 64-bit `ODBC Driver 17 for SQL Server` are confirmed. Do not put credentials in source control.
+- The initial `AppUsers`/`AppRoles` SQL DDL and Excel import utility are present in the repository. The user reported executing the DDL and explicitly canceled importing users from `5s-Users.xlsx`; never run that import unless the user renews approval.
 - Before implementation, prepare a migration design that maps the existing Sheets data and workflows to SQL Server, including validation, reconciliation, cutover, and rollback.
 
 ## 3. Confirmed assessment business rules
