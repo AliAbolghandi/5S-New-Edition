@@ -9,7 +9,7 @@
 
 This document defines the backend responsibilities and data-domain requirements for migrating the 5S application from Google Apps Script/Google Sheets to a SQL Server-backed service.
 
-This is a logical design for a NestJS backend. Node.js and NestJS are confirmed by the user. The development setup is local Frontend delivery through VS Code Live Server, with the NestJS API running as a separate Node.js process. The target production environment is Windows Server with IIS; IIS will serve/proxy HTTP(S) traffic and forward API requests to the NestJS process. Exact IIS reverse-proxy configuration, process supervision, SQL Server version, connection settings, final table DDL, and deployed API URLs remain unconfirmed.
+This is a logical design for a NestJS backend. Node.js and NestJS are confirmed by the user. The development setup is local Frontend delivery through VS Code Live Server, with the NestJS API running as a separate Node.js process. The target production environment is Windows Server with IIS; IIS will serve/proxy HTTP(S) traffic and forward API requests to the NestJS process. SQL Server will also be installed locally on the developer's computer for the development environment. Exact IIS reverse-proxy configuration, process supervision, SQL Server version/instance, database name, authentication mode, connection settings, final table DDL, and deployed API URLs remain unconfirmed.
 
 The existing Google Apps Script services remain the current backend until migration and cutover are explicitly approved. Do not combine or rename the existing Apps Script handlers: deployment/project boundaries are not documented.
 
@@ -157,7 +157,7 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 The following must be confirmed; do not infer them:
 
 1. **IIS deployment details:** exact site/domain and URL layout, reverse-proxy mechanism/modules, NestJS process supervision, TLS termination, and service identity/permissions.
-2. **SQL Server target:** version, host/instance, database name, authentication mode, and network/security constraints. Do not put credentials in this document or Git.
+2. **Local SQL Server details:** installed SQL Server version and instance name, database name (or whether a new database should be created), and authentication mode. Do not put credentials in this document or Git.
 3. **User source:** authoritative Users spreadsheet/export, exact headers, account/role data, and migration/reset policy for existing plaintext passwords.
 4. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
 5. **Assessment identity/repeat policy:** whether the same user may submit more than one assessment for the same visit and location, and how concurrent/repeated submissions are distinguished.
