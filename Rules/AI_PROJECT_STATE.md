@@ -8,7 +8,7 @@
 
 The repository contains a Persian, RTL 5S evaluation web application for Rohina Jonoub Steel Complex. The browser application is separated from Google Apps Script source code. The current data backend is Google Sheets accessed through Apps Script.
 
-The user has explicitly selected Microsoft SQL Server as the target database. Migration is a confirmed direction, but no SQL Server schema, API backend, migration script, or production connection has been implemented in the repository as of this documentation update.
+The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. An initial SQL Server user/role schema and one-time user migration utility have been added on branch `feature/user-auth-schema-migration`; they have not been executed or integration-tested. The current production backend remains Google Apps Script/Google Sheets.
 
 ## 2. Current repository structure
 
@@ -90,22 +90,27 @@ These details describe the current source code, not independently verified sprea
 ### Confirmed
 
 - Microsoft SQL Server is the target database.
-- Development SQL Server: Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. A new database named `db5S` is confirmed for development; database creation has not yet been performed. Windows Authentication is confirmed for local development; a separate SQL Login is not required. The Windows account running NestJS must receive the required permissions on `db5S`. Production service identity/permissions remain unconfirmed.
+- Development SQL Server: Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. A new development database named `db5S` has been created successfully. Windows Authentication is confirmed for local development; a separate SQL Login is not required. The Windows account running NestJS must receive the required permissions on `db5S`. Production service identity/permissions remain unconfirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
 - The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
 - Corrected assessments must create retained revisions rather than overwrite prior records.
-- Authentication, authorization, password hashing, server-side validation, rate limiting, and audit logging must be designed for the target backend.
+- User workbook `5s-Users.xlsx` was inspected: 13 non-empty records; 2 have `Admin`, and the 11 blank access values are confirmed by the user as `Evaluator`.
+- The exact source columns are `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, and `سطح دسترسی`.
+- Eight password cells are numeric Excel cells. Their original leading-zero state cannot be determined from this workbook; the migration utility rejects numeric/blank password cells rather than silently changing credentials.
+- Eleven phone cells are numeric 10-digit values, while two are text 11-digit values. The source frontend validates phone numbers as `09` plus nine digits. The migration utility requires the explicit `--restore-leading-zero-for-numeric-phones` option before restoring a leading zero to 10-digit numeric phone cells.
+- The user confirmed that existing users must retain their current passwords. Passwords are to be hashed with Argon2id during migration, never stored in plaintext.
+- Authentication, authorization, server-side validation, rate limiting, and audit logging must be implemented in the target backend.
 
 ### Not yet confirmed — do not assume
 
 - Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
 - Windows Authentication is confirmed for local development; a separate SQL Login is not required. The Windows account running NestJS must receive the required permissions on `db5S`. Production service identity/permissions and remaining connection settings are not yet confirmed. The computer, default instance, SQL Server 2022 RTM Standard Edition version `16.0.1000.6`, and new development database name `db5S` are confirmed. The database has not yet been created.
-- Authentication/session mechanism and authoritative role/permission model.
+- Authentication/session mechanism and full role/permission matrix. The two initial role codes `ADMIN` and `EVALUATOR` are confirmed; their complete permissions are not.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
 
-Do not create a backend or SQL schema until the blocking runtime/deployment details and the complete source data contract have been confirmed.
+The initial user/role DDL is a scoped first migration, not the complete application schema. Do not treat it as executed. Continue implementation only against confirmed source contracts; ask before inferring unresolved permissions, session behavior, date semantics, or assessment identity rules.
 
 ## 7. Security status
 
@@ -124,7 +129,7 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 | Apps Script boundaries | Multiple files define global request handlers | Document each file's Apps Script project and deployment |
 | Authentication/authorization | Client stores identity/access fields in localStorage; server-side authorization is not evident in reviewed endpoints | Design and implement server-enforced authentication and role checks |
 | Data source configuration | Spreadsheet IDs and deployed web-app URLs are embedded in source | Move configuration/secrets appropriately without breaking existing deployments |
-| SQL Server migration | Target database selected, but no SQL Server backend/schema exists | Confirm runtime and deployment details, then design and implement migration |
+| SQL Server migration | Initial user/role DDL and Excel migration utility exist on a feature branch; neither has been executed | Obtain a source workbook with password cells preserved as text, run the migration on the local SQL Server, and reconcile 13 accounts |
 | Historical corrections | Business rule requires original and corrected assessments to remain | Implement revision-preserving schema and workflows; verify with tests |
 
 ## 9. Verification status
@@ -132,7 +137,7 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 This documentation-only update does not include application code changes or runtime tests.
 
 - Repository source review: previously performed; re-check relevant source before implementation.
-- SQL Server schema/API: **Not implemented / Not tested**.
+- SQL Server user/role DDL and user migration utility: **Added on `feature/user-auth-schema-migration`; not executed / not integration-tested**.
 - Google Apps Script integration: **Not tested in this update**.
 - Browser/end-to-end behavior: **Not tested in this update**.
 - PWA/offline behavior: **Not tested in this update**.
@@ -141,6 +146,7 @@ This documentation-only update does not include application code changes or runt
 
 ## 10. Change log
 
+- **2026-12-05:** Added an initial SQL Server user/role DDL and a one-time Excel-to-SQL migration utility on `feature/user-auth-schema-migration`. Confirmed 13 source users, role mapping (2 Admin, 11 Evaluator), password preservation requirement, and the numeric-password-cell limitation; the migration script refuses numeric passwords. The development database `db5S` was created. No SQL DDL execution, data import, backend authentication, or integration test has been performed.
 - **2026-12-05:** Recorded confirmed assessment rules (32 questions per area, five S categories with 20 points each, six score choices 0–5, question-specific weights, and the weighted score formula); recorded the requirement to preserve original and corrected assessment revisions; confirmed SQL Server as the target database, Node.js/NestJS as the backend runtime/framework, local Live Server + separate NestJS development process, and Windows Server/IIS as the production target; recorded the development SQL Server computer `ws-abolghandii-01` with its default instance. SQL Server version and database name were subsequently confirmed; a new database named `db5S` is to be created. Windows Authentication for local development was subsequently confirmed; production service identity and permissions remain open. Documented the user's instruction not to rotate Telegram/Bale credentials while keeping SEC-001 open. Documentation only; no application behavior changed.
 - **2026-12-02:** Recorded repository state after frontend/backend folder separation and CSS/JavaScript extraction. Added explicit notes for missing page references, Apps Script deployment separation, PWA path/cache concerns, and security findings visible in the source.
 
