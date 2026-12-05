@@ -30,7 +30,9 @@
 - The user has explicitly selected **Microsoft SQL Server** as the target database.
 - SQL Server migration is a planned architecture change, not an already implemented or tested feature.
 - The browser must communicate with SQL Server through a server-side API. Never expose database credentials or connect directly to SQL Server from browser code.
-- The backend runtime/framework, hosting environment, API contract, SQL Server version, and deployment topology have not yet been confirmed. Ask the user before choosing or implementing them.
+- The user has confirmed Node.js with NestJS, local frontend delivery through VS Code Live Server, and a Windows Server/IIS production target with IIS reverse-proxying to a separate NestJS process. Exact IIS rules, process supervision, production service identity, and API routes remain open.
+- Development SQL Server is SQL Server 2022 Standard on `ws-abolghandii-01`, default instance, database `db5S` (created). Local SQL connectivity uses Windows Authentication; no SQL Login is required. Do not put credentials in source control.
+- The first user/role SQL DDL and one-time Excel migration utility are present on a dedicated feature branch. They are not yet executed or integration-tested.
 - Before implementation, prepare a migration design that maps the existing Sheets data and workflows to SQL Server, including validation, reconciliation, cutover, and rollback.
 
 ## 3. Confirmed assessment business rules
