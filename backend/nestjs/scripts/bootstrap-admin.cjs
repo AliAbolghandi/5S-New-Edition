@@ -28,6 +28,15 @@ function requiredEnv(name) {
   return value;
 }
 
+function assertDevelopmentDatabase() {
+  const nodeEnv = String(process.env.NODE_ENV || 'development').toLowerCase();
+  const server = requiredEnv('DB_SERVER').toLowerCase();
+  const database = requiredEnv('DB_DATABASE').toLowerCase();
+  if (nodeEnv !== 'development' || server !== 'ws-abolghandii-01' || database !== 'db5s') {
+    throw new Error('Bootstrap is restricted to the confirmed local development target: ws-abolghandii-01 / db5S.');
+  }
+}
+
 function odbcValue(value) {
   return '{' + String(value).replace(/}/g, '}}') + '}';
 }
@@ -77,6 +86,8 @@ function readHidden(promptText) {
 async function collectAdminInput() {
   const terminal = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
+    const targetConfirmation = (await terminal.question('Type db5S to confirm the local database: ')).trim();
+    if (targetConfirmation !== 'db5S') throw new Error('Database target was not confirmed.');
     const firstName = (await terminal.question('First name: ')).trim();
     const lastName = (await terminal.question('Last name: ')).trim();
     const phoneNumber = (await terminal.question('Mobile number (09xxxxxxxxx): ')).trim();
@@ -160,7 +171,9 @@ async function insertInitialAdmin(pool, user, passwordHash) {
 
 async function main() {
   loadLocalEnv();
+  assertDevelopmentDatabase();
   console.log('5S initial ADMIN account bootstrap');
+  console.log('Target: ws-abolghandii-01 / db5S');
   console.log('This command can create the first ADMIN account only once.\n');
   const user = await collectAdminInput();
   const password = await collectPassword();
