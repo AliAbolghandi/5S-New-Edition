@@ -131,23 +131,24 @@ async function insertInitialAdmin(pool, user, passwordHash) {
     const lockResult = await new sql.Request(transaction).query(lockSql);
     if (lockResult.recordset[0].LockResult < 0) throw new Error('Could not obtain the initial-admin bootstrap lock.');
 
-    const guardSql = [
-      "IF NOT EXISTS (SELECT 1 FROM dbo.AppRoles WHERE RoleCode = N'ADMIN') THROW 51001, 'ADMIN role is missing.', 1;",
-      "IF EXISTS (SELECT 1 FROM dbo.AppUsers AS u INNER JOIN dbo.AppRoles AS r ON r.RoleId = u.RoleId WHERE r.RoleCode = N'ADMIN') THROW 51002, 'An ADMIN account already exists.', 1;"
-    ].join('\n');
-    await new sql.Request(transaction).query(guardSql);
+    const guardResult = await new sql.Request(transaction).query([
+      "SELECT (SELECT TOP (1) RoleId FROM dbo.AppRoles WHERE RoleCode = N'ADMIN') AS AdminRoleId,",
+      "CASE WHEN EXISTS (SELECT 1 FROM dbo.AppUsers AS u INNER JOIN dbo.AppRoles AS r ON r.RoleId = u.RoleId WHERE r.RoleCode = N'ADMIN') THEN 1 ELSE 0 END AS HasAdmin;"
+    ].join('\n'));
+
+    const guard = guardResult.recordset[0];
+    if (!guard.AdminRoleId) throw new Error('ADMIN role is missing from dbo.AppRoles.');
+    if (guard.HasAdmin) throw new Error('An ADMIN account already exists. Bootstrap is permanently disabled.');
 
     const insertRequest = new sql.Request(transaction);
     insertRequest.input('FirstName', sql.NVarChar(100), user.firstName);
     insertRequest.input('LastName', sql.NVarChar(100), user.lastName);
     insertRequest.input('PhoneNumber', sql.NVarChar(20), user.phoneNumber);
     insertRequest.input('PasswordHash', sql.NVarChar(255), passwordHash);
+    insertRequest.input('RoleId', sql.SmallInt, guard.AdminRoleId);
     const insertSql = [
-      'DECLARE @AdminRoleId SMALLINT;',
-      "SELECT @AdminRoleId = RoleId FROM dbo.AppRoles WHERE RoleCode = N'ADMIN';",
-      "IF @AdminRoleId IS NULL THROW 51001, 'ADMIN role is missing.', 1;",
       'INSERT INTO dbo.AppUsers (FirstName, LastName, PhoneNumber, PasswordHash, RoleId, IsActive)',
-      'VALUES (@FirstName, @LastName, @PhoneNumber, @PasswordHash, @AdminRoleId, 1);'
+      'VALUES (@FirstName, @LastName, @PhoneNumber, @PasswordHash, @RoleId, 1);'
     ].join('\n');
     await insertRequest.query(insertSql);
     await transaction.commit();
