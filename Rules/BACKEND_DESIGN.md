@@ -144,7 +144,7 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 
 ## 9. Migration and cutover plan
 
-1. Confirm all source spreadsheets, sheet headers, data owners, Apps Script project/deployment boundaries, and source completeness.
+1. Confirm all approved source spreadsheets, sheet headers, data owners, Apps Script project/deployment boundaries, and source completeness. `5s-Users.xlsx` is excluded from user import unless separately re-approved.
 2. Export a read-only migration snapshot and record source row counts/checksums.
 3. Implement scoped SQL DDL and migration utilities only for confirmed domains. The initial `AppUsers`/`AppRoles` schema is present and the user reported executing it. User import from `5s-Users.xlsx` is canceled; do not run the retained import utility.
 4. Import approved data domains into staging tables; normalize values without discarding original source values needed for traceability. User import from `5s-Users.xlsx` is excluded unless separately re-approved.
