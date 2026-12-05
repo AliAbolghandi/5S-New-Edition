@@ -242,3 +242,6 @@ A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/
 - Google Sheets/Apps Script remains active for question data, visit schedules, assessment writes, and reports/admin features. No Google connection was removed and no data migration or cutover was performed.
 - User must download the updated repository ZIP, replace local frontend files while preserving `.env`, and test login, page access, logout, and Google-backed assessment behavior.
 - Verification: source changes only. Browser regression and production verification have not been performed. Legacy Apps Script endpoints do not validate the SQL Server session; this is not complete server-side authorization.
+
+
+- **2026-12-05 browser follow-up:** the user reported `Cannot read properties of undefined (reading 'login')` from the login page, indicating that the shared `AuthClient` object was unavailable at runtime. A defensive initialization fallback is being added to both page entry scripts so auth calls remain defined even if the separate `auth.js` asset is not loaded. This does not establish why the browser failed to load or execute that asset; browser verification is still required.

@@ -174,3 +174,6 @@ The following have not been verified and must not be described as secure:
 - The login and assessment-page path no longer writes or reads localStorage identity/role fields. The session token remains in the HttpOnly cookie and is not exposed to JavaScript.
 - **Important limitation:** question bank, visit schedule, assessment submission, and reporting still use Google Sheets/Apps Script. Those Apps Script endpoints do not validate the SQL Server session. This change does not provide server-side authorization for those legacy operations and does not close any existing SEC finding.
 - **Verification:** API login/session/logout sequence was confirmed by the user independently. Frontend source integration has not yet been browser-tested. Do not mark the frontend integration or any security finding VERIFIED FIXED until browser and endpoint tests are completed.
+
+
+- **2026-12-05 frontend runtime follow-up:** the user reported that `window.AuthClient` was undefined when login was clicked. A defensive fallback is being added to the login and assessment entry scripts. This is a client-side availability fix only; confirm the asset-loading cause and test in the browser before considering the integration verified.

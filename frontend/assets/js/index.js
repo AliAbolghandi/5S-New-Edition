@@ -1,3 +1,34 @@
+// Fallback: keep authentication calls available if auth.js was not loaded by the browser.
+if (!window.AuthClient) {
+  const AUTH_API_BASE_URL = "http://127.0.0.1:3000";
+  async function authRequest(path, options = {}) {
+    const response = await fetch(AUTH_API_BASE_URL + path, {
+      ...options,
+      credentials: "include",
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {})
+      }
+    });
+    let result = {};
+    try { result = await response.json(); } catch {}
+    if (!response.ok) {
+      const error = new Error(result.message || "ارتباط با سرویس احراز هویت ناموفق بود.");
+      error.status = response.status;
+      throw error;
+    }
+    return result;
+  }
+  window.AuthClient = Object.freeze({
+    login: (phoneNumber, password) => authRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber, password })
+    }),
+    me: () => authRequest("/auth/me"),
+    logout: () => authRequest("/auth/logout", { method: "POST" })
+  });
+}
+
 function togglePassword() {
             const passwordInput = document.getElementById('pass');
             const toggleIcon = document.querySelector('.password-toggle');
