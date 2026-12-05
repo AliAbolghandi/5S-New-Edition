@@ -42,8 +42,10 @@ The repository also has root-level `index.html`, `manifest.json`, and `sw.js`.
 - Database-backed `GET /health` diagnostic endpoint.
 - Explicit-origin CORS configuration, Helmet security headers, and global DTO validation defaults.
 - `.env` is excluded by `.gitignore`; `.env.example` contains non-secret local configuration.
-- Login/session, initial ADMIN bootstrap, role/permission guards, and 5S domain APIs are not implemented.
-- Local dependencies are installed and the user reported zero TypeScript compilation errors. Direct ODBC and standalone `mssql/msnodesqlv8` connection-string tests succeeded. The updated NestJS database service and HTTP health endpoint remain unverified.
+- Initial ADMIN bootstrap source exists and the user confirmed its successful execution against local `db5S`.
+- Initial SQL-backed authentication endpoints and opaque server-side sessions are now source-committed: `POST /auth/login`, `GET /auth/me`, and `POST /auth/logout`. Role/permission authorization guards for domain APIs and 5S domain APIs remain unimplemented.
+- Session migration `backend/sql/migrations/002_create_app_sessions.sql` is committed but has not been executed. Runtime and browser verification of authentication are pending.
+- The user reported successful local installation and build of the authentication dependencies, including Argon2. The latest authentication code has not yet been pulled, built, or runtime-tested locally.
 
 ### Current backend source
 
@@ -109,13 +111,13 @@ These details describe the current source code, not independently verified sprea
 - The user workbook was inspected historically: 13 non-empty records, with 2 Admin and 11 Evaluator values confirmed. The user subsequently canceled import from this workbook; it is not an approved source for authentication or seed data.
 - Historical inspection found numeric password and phone cells; do not use these details to perform a user import. The retained Excel migration utility must not be run unless the user renews approval.
 - New accounts and initial administrator creation require a separately approved backend flow using vetted password hashing; plaintext passwords must never be stored.
-- Authentication, authorization, server-side validation, rate limiting, and audit logging must be implemented in the target backend.
+- Authentication, authorization, server-side validation, rate limiting, and audit logging must be implemented in the target backend. The user deferred login rate limiting for now; SEC-008 remains open.
 
 ### Not yet confirmed — do not assume
 
 - Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
 - Windows Authentication is confirmed for local development; a separate SQL Login is not required. The Windows account running NestJS must receive the required permissions on `db5S`. Production service identity/permissions and remaining connection settings are not yet confirmed. The computer, default instance, SQL Server 2022 RTM Standard Edition version `16.0.1000.6`, and development database `db5S` are confirmed; the user reported successful database creation.
-- Authentication/session mechanism and full role/permission matrix. The two initial role codes `ADMIN` and `EVALUATOR` are confirmed; their complete permissions are not.
+- The initial session mechanism is now selected and source-committed: SQL-backed opaque sessions with an HttpOnly, SameSite=Strict browser-session cookie. The complete role/permission matrix remains unconfirmed. The two initial role codes `ADMIN` and `EVALUATOR` are confirmed; their complete permissions are not.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
 
@@ -208,7 +210,7 @@ The following login requirements were explicitly confirmed by the user:
 - The minimum password length is 8 characters.
 - Closing the browser requires the user to enter the mobile number and password again.
 - An inactive user session must not expire merely because of inactivity.
-- The exact session implementation (cookie/session store or token mechanism) remains undecided; do not infer it from the behavioral requirements above.
+- The session implementation is an opaque random token in an HttpOnly, SameSite=Strict browser-session cookie, with only a SHA-256 token digest stored in SQL Server. There is no inactivity timeout or automatic server-side expiry. Browser session-restore features may restore session cookies after restart, so browser closure cannot be guaranteed to force reauthentication in every browser configuration. Logout revokes the server-side session.
 
 A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/scripts/bootstrap-admin.cjs` and committed to `main`. It prompts for the administrator's first name, last name, mobile number, and a hidden password confirmation; hashes the password using Argon2id; uses the existing SQL Server Windows Integrated Authentication connection configuration; and performs the ADMIN-existence guard and insert inside a serializable transaction protected by a SQL Server application lock. It refuses to proceed if an ADMIN already exists. The command does not import users from Excel and does not execute the schema migration.
 
@@ -216,3 +218,16 @@ A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/
 - The command is source-committed but has **not** yet been installed, built, or run against SQL Server. No ADMIN account has been created by this work.
 - The user previously confirmed the local NestJS build/startup and database-backed `GET /health` result `{ "status": "ok", "database": "connected" }`; local SQL connectivity is verified. This does not verify the new CLI.
 - The command is hard-restricted in source to `NODE_ENV=development`, server `ws-abolghandii-01`, and database `db5S`; it also requires the operator to type `db5S` before continuing. Production execution is not authorized.
+
+
+## 16. Initial SQL-backed authentication and session implementation (2026-12-05)
+
+- Added NestJS authentication endpoints: `POST /auth/login`, `GET /auth/me`, and `POST /auth/logout`.
+- Login uses the confirmed 11-digit mobile number and minimum 8-character password rules, verifies Argon2id hashes, and rejects inactive users.
+- A successful login creates a 32-byte cryptographically random opaque token. The raw token is placed in an HttpOnly `5s.sid` cookie; only its SHA-256 digest is stored in SQL Server.
+- Cookie flags: HttpOnly, SameSite=Strict, no Max-Age/Expires, Secure in production. Credentialed CORS is restricted to configured explicit frontend origins. Login/logout validate the exact allowed Origin.
+- Session records are stored in `dbo.AppSessions`; logout revokes the current token. The session guard checks the current account's active state.
+- Added manual migration `backend/sql/migrations/002_create_app_sessions.sql`. It has not been run against SQL Server. Do not claim authentication works until the user applies the migration and runs local API tests.
+- No inactivity timeout or automatic session expiration is implemented. Browser session-restore behavior can preserve session cookies across restarts; explicit logout is required for guaranteed server-side revocation.
+- The user declined login rate limiting for now. It is intentionally deferred and SEC-008 remains OPEN.
+- Local source, build, database, endpoint, cookie, CSRF, and production verification for this implementation are pending. The current Apps Script/Google Sheets backend remains the live backend; no cutover or deployment was performed.
