@@ -1,0 +1,160 @@
+# 5S Backend Architecture Design
+
+**Status:** Architecture baseline — pending user decisions; not implementation-ready  
+**Date:** 2026-12-05  
+**Target database:** Microsoft SQL Server (user-confirmed)  
+**Branch:** `feature/backend-design`
+
+## 1. Purpose and boundaries
+
+This document defines the backend responsibilities and data-domain requirements for migrating the 5S application from Google Apps Script/Google Sheets to a SQL Server-backed service.
+
+This is a logical design only. It intentionally does not select a runtime/framework, hosting platform, SQL Server version, connection settings, final table DDL, or deployed API URLs. Those decisions remain unconfirmed and must be obtained before implementation.
+
+The existing Google Apps Script services remain the current backend until migration and cutover are explicitly approved. Do not combine or rename the existing Apps Script handlers: deployment/project boundaries are not documented.
+
+## 2. Target logical architecture
+
+```text
+Browser Frontend (HTML / CSS / JavaScript)
+                 |
+             HTTPS / REST
+                 |
+       Server-side Backend API
+       |        |        |       |
+     Auth    5S Domain  Reports  Audit
+       |        |        |       |
+       +--------+--------+-------+
+                 |
+             SQL Server
+```
+
+- The browser communicates only with the backend API.
+- SQL Server credentials and database connectivity remain server-side.
+- Every protected operation is authenticated and authorized by the backend.
+- The backend owns validation, score calculation, transaction boundaries, revision creation, and audit events.
+- Notifications are an external integration; they must not determine whether an assessment transaction is committed.
+
+## 3. Backend responsibility modules
+
+1. **Authentication and user management:** registration, login, logout, current-user context, password hashing, account status, and profile data.
+2. **Authorization:** server-side roles and permissions; never trust the browser's `localStorage.access`.
+3. **Organizational structure:** main unit and evaluated area, with stable identifiers rather than display-name joins.
+4. **Question bank:** location-specific questions, S1–S5 category, question number, text, weight, publication/version history, and authorized maintenance by System Administrator and 5S Manager.
+5. **Visit scheduling:** visit start/end dates, main unit, area, creator/admin, and creation timestamp.
+6. **Assessment:** assessment header, immutable question/weight snapshot, answers, comments, calculated category scores and total, and submission state.
+7. **Assessment revisions:** corrections create a new revision linked to the prior/original assessment; never overwrite or delete the original.
+8. **Reports:** personal report, unit/area reports, category breakdowns, date filtering, and aggregate statistics.
+9. **Audit:** record actor, action, target, timestamp, and relevant before/after metadata for security-sensitive and administrative operations.
+10. **Notifications:** queue and deliver messages independently from the core assessment transaction; secrets must be kept out of source control.
+
+## 4. Confirmed business rules
+
+- Every evaluated location has 32 questions in total, distributed across S1–S5.
+- Each S category has a maximum contribution of 20 points; total assessment maximum is 100.
+- The question weights within each S category sum to 20 for the applicable location/question set.
+- Each answer score is an integer from 0 through 5.
+- Question contribution = `weight × score ÷ 5`.
+- Category score = sum of its question contributions; total score = sum of S1–S5.
+- Each assessment must retain the exact question-bank version and weights used at submission.
+- Historical assessments and their answers must remain unchanged after later question-bank edits.
+- A correction is stored as a separate linked revision.
+
+## 5. Source-data mapping discovered
+
+### Current Google Sheets / workbook mapping
+
+| Source sheet | Observed fields | Logical destination |
+|---|---|---|
+| `Users` (source code; not included in the supplied workbook) | Name, family, phone, password, registration date | User accounts; plaintext passwords must not be migrated as plaintext |
+| `question` | Main unit, area, question number, category, question text, weight | Question bank and versioned question sets |
+| `visiting area` | Start date, end date, main unit, area, Admin, registration timestamp | Visit schedules |
+| `grade` | Visit date, evaluation date, auditor, main unit, area, question number, category, question text, weight, score, comment, calculated contribution column | Assessment headers and answer details |
+| `sum_grade` | Visit date, evaluation date, user, main unit, area, S1–S5, total | Assessment result projection/reporting; reconcile against detailed answers |
+
+### Supplied workbook profile (5S-Question.xlsx)
+
+The workbook was inspected on 2026-12-05. Counts below are non-header data records, based on populated business columns:
+
+- `question`: 928 rows, representing 29 distinct main-unit/area pairs; every pair has 32 questions.
+- In each inspected 32-question set, category distribution is S1=6, S2=8, S3=6, S4=6, S5=6; each category's weights sum to 20.
+- `grade`: 6,080 detail rows.
+- `sum_grade`: 190 summary rows.
+- `visiting area`: 111 populated records.
+- The workbook does not contain a `Users` sheet. User records and their actual spreadsheet headers/values therefore still require a separately authorized source export or inspection.
+- The workbook has additional mostly empty columns. Import only verified business fields; do not infer meaning from blank headers or formula columns.
+
+These counts describe the supplied workbook only; they do not prove that it is the complete or latest production dataset.
+
+## 6. API capability groups (resource-level proposal)
+
+The eventual API should expose capability groups for:
+- authentication and current user;
+- users, roles, and permissions;
+- organizational units and evaluated areas;
+- question sets and published question versions;
+- visit schedules;
+- assessment creation, answer submission, retrieval, and revision;
+- personal and administrative reports;
+- audit events.
+
+Exact HTTP routes, payload fields, pagination, status codes, and session/token format are intentionally pending the runtime, hosting, and source-contract decisions.
+
+## 7. Transaction and data-integrity requirements
+
+- Assessment submission must be atomic: header, answers, score results, and audit event either commit together or fail together.
+- Validate the complete request before writing: ownership/permission, location, active question version, exactly the applicable 32 questions, allowed score range, category membership, and weight totals.
+- Calculate scores on the server. Do not accept client-calculated totals as authoritative.
+- Prevent duplicate submissions using a confirmed business/idempotency key. The current legacy replacement key and desired repeat-assessment behavior must be reviewed before defining uniqueness.
+- A revision must reference the assessment it corrects and preserve its own question snapshot and answers.
+- Reports should derive from authoritative assessment records; any stored summary must be reconciled with detailed answers.
+- Use database constraints and transactions after the final SQL model is approved.
+
+## 8. Security requirements
+
+- Use a vetted password-hashing algorithm with unique salts; define a safe existing-account migration/reset process.
+- Never store or return plaintext passwords.
+- Enforce authorization on every protected API request, including report ownership and question maintenance.
+- Treat all client input and imported spreadsheet values as untrusted; validate types, lengths, ranges, and payload size server-side.
+- Apply login and sensitive-operation rate limiting.
+- Use secure session/token handling appropriate to the confirmed hosting topology.
+- Restrict CORS to confirmed frontend origins; CORS is not an access-control mechanism.
+- Avoid unsafe HTML rendering; use safe text output/encoding.
+- Keep secrets in an appropriate server-side secret store, not Git.
+- Audit authentication, permission changes, question-bank publication, assessment submission/revision, and administrative actions.
+- Existing SEC-001 through SEC-009 findings remain open until evidence-based verification is recorded. Do not rotate the exposed Telegram/Bale credentials without renewed user authorization.
+
+## 9. Migration and cutover plan
+
+1. Confirm all source spreadsheets, sheet headers, data owners, Apps Script project/deployment boundaries, and source completeness.
+2. Export a read-only migration snapshot and record source row counts/checksums.
+3. Build and validate the SQL model and API only after runtime, hosting, SQL Server, and data-contract decisions are approved.
+4. Import into staging tables; normalize values without discarding original source values needed for traceability.
+5. Reconcile users, question sets, visits, detailed assessment rows, and summaries. Investigate duplicate/missing records.
+6. Recalculate every assessment from detailed answers and its historical question/weight snapshot; compare with legacy summary values and document discrepancies.
+7. Test authentication, authorization, score rules, revision preservation, reporting, concurrency, rate limiting, and audit.
+8. Run a controlled pilot and obtain explicit cutover approval.
+9. Keep the legacy source intact during the agreed rollback window. Define write-freeze, delta migration, rollback trigger, and data reconciliation before production cutover.
+10. Disable/retire legacy endpoints only after explicit approval and verified migration.
+
+## 10. Blocking decisions before implementation
+
+The following must be confirmed; do not infer them:
+
+1. **Backend runtime/framework:** .NET, Node.js, or another explicitly selected platform.
+2. **Hosting/deployment:** Windows Server/IIS, another server/runtime, or another hosting arrangement.
+3. **SQL Server target:** version, host/instance, database name, authentication mode, and network/security constraints. Do not put credentials in this document or Git.
+4. **User source:** authoritative Users spreadsheet/export, exact headers, account/role data, and migration/reset policy for existing plaintext passwords.
+5. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
+6. **Assessment identity/repeat policy:** whether the same user may submit more than one assessment for the same visit and location, and how concurrent/repeated submissions are distinguished.
+7. **Date contract:** storage convention/time zone for timestamps and whether Jalali dates are display-only or must also be retained as source values.
+8. **Notifications:** whether Telegram/Bale notifications remain in scope for the replacement backend and which authorized configuration mechanism will be used.
+
+## 11. Verification status
+
+- Repository and supplied workbook source inspection: performed.
+- Logical architecture and migration requirements: documented as a proposal.
+- SQL Server DDL/schema: not created.
+- Backend runtime/API implementation: not started.
+- SQL connectivity, authentication, integration, browser, migration, and production tests: not performed.
+- No live deployment or cutover has been performed.
