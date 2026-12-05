@@ -90,7 +90,7 @@ These details describe the current source code, not independently verified sprea
 ### Confirmed
 
 - Microsoft SQL Server is the target database.
-- Development SQL Server: installed on computer `ws-abolghandii-01`; the default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. SQL Server version, database name, and authentication mode remain unconfirmed.
+- Development SQL Server: Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. Database name and authentication mode remain unconfirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
 - The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
@@ -100,7 +100,7 @@ These details describe the current source code, not independently verified sprea
 ### Not yet confirmed — do not assume
 
 - Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
-- Local SQL Server version, database name, authentication mode, and connection/security settings. The computer and default instance are confirmed as `ws-abolghandii-01`.
+- Local SQL Server database name, authentication mode, and connection/security settings. The computer, default instance, and SQL Server 2022 RTM Standard Edition version `16.0.1000.6` are confirmed.
 - Authentication/session mechanism and authoritative role/permission model.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
@@ -150,7 +150,7 @@ This documentation-only update does not include application code changes or runt
 - User selected **Node.js** as the backend runtime and **NestJS** as its framework.
 - User confirmed the development workflow: frontend through local VS Code Live Server, NestJS as a separate local process.
 - User confirmed the production target: Windows Server with IIS; detailed IIS reverse-proxy and process-supervision settings remain open.
-- User confirmed the development SQL Server is on computer `ws-abolghandii-01`; the instance is the default instance (`InstanceName = NULL`). SQL Server version, database name, and authentication mode remain open.
+- User confirmed the development SQL Server is Microsoft SQL Server 2022 RTM Standard Edition, 64-bit, version `16.0.1000.6`, on Windows 10 Enterprise computer `ws-abolghandii-01`; the instance is the default instance (`InstanceName = NULL`). Database name and authentication mode remain open.
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
 - Exact IIS deployment configuration, local SQL Server instance/database/authentication details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
