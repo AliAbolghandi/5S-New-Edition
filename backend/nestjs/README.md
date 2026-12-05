@@ -71,3 +71,24 @@ The command uses Windows Integrated Authentication under the current PowerShell/
 ## Verification
 
 The CLI source has been committed but has not yet been installed, built, or run against SQL Server. Run `npm.cmd install`, `npm.cmd run build`, and then the bootstrap command only after reviewing the target `.env` database. Do not report the bootstrap as successful until the command's result is confirmed.
+
+
+## Authentication and browser sessions
+
+The NestJS API now contains the initial SQL-backed authentication endpoints:
+
+- `POST /auth/login` — JSON body: `{ "phoneNumber": "09XXXXXXXXX", "password": "..." }`.
+- `GET /auth/me` — returns the authenticated user's basic profile.
+- `POST /auth/logout` — revokes the current server-side session.
+
+Before using these endpoints, review and manually execute `backend/sql/migrations/002_create_app_sessions.sql` against the local development database `db5S`. The application and bootstrap command do not execute this migration automatically. The Windows identity running NestJS needs the required SELECT/INSERT/UPDATE permissions on `dbo.AppUsers`, `dbo.AppRoles`, and `dbo.AppSessions`.
+
+A successful login sets an opaque random session token in the `5s.sid` cookie. The browser cookie is HttpOnly, SameSite=Strict, has no Max-Age/Expires attribute, and is Secure in production. Only a SHA-256 digest of the token is stored in SQL Server. Logout revokes the database session. Session lookup rejects revoked sessions and inactive users. There is no inactivity timeout or automatic server-side expiry in this initial implementation.
+
+The cookie is a browser-session cookie, but browsers with session-restore functionality may restore it after restart. Therefore, a fresh login after closing the browser is best-effort browser behavior, not an absolute guarantee across all browser configurations. The user must sign out to guarantee immediate server-side revocation.
+
+Browser requests must use `credentials: 'include'`. CORS allows credentials only from the configured explicit `FRONTEND_ORIGINS`. Login and logout also require an exact allowed `Origin` header. The frontend integration has not yet been implemented.
+
+**Deferred by user:** login rate limiting / failed-attempt throttling is not included at this stage. Security finding SEC-008 remains OPEN.
+
+**Not yet verified:** SQL migration execution, endpoint runtime behavior, browser cookie behavior, login/logout integration, and production HTTPS/IIS configuration.
