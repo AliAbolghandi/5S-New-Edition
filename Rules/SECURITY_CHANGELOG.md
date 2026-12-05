@@ -122,7 +122,7 @@ No item above is marked fixed by this documentation update.
 - The login identifier is the user's mobile number, exactly 11 ASCII digits in the format `09XXXXXXXXX`.
 - The minimum password length is 8 characters.
 - Closing the browser must require a fresh login; inactivity alone must not expire the session. The underlying session mechanism remains to be designed.
-- The one-time initial ADMIN bootstrap CLI is source-committed. It uses Argon2id, hidden password entry and confirmation, a serializable transaction, an exclusive transaction-owned SQL application lock, and an ADMIN-existence check. It has not been run or verified against SQL Server.
+- The one-time initial ADMIN bootstrap CLI is source-committed. It uses Argon2id, hidden password entry and confirmation, a serializable transaction, an exclusive transaction-owned SQL application lock, and an ADMIN-existence check. It has not been run or verified against SQL Server. The command is restricted to the confirmed local development target and requires typing `db5S` to continue.
 - These decisions and the bootstrap source do not resolve the existing Apps Script plaintext-password exposure. SEC-002 remains OPEN. No existing SEC finding is closed by this change.
 
 
