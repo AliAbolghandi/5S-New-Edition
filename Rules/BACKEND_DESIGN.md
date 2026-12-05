@@ -9,11 +9,26 @@
 
 This document defines the backend responsibilities and data-domain requirements for migrating the 5S application from Google Apps Script/Google Sheets to a SQL Server-backed service.
 
-This is a logical design for a Node.js backend. Node.js is confirmed by the user. The specific Node.js framework, hosting platform, SQL Server version, connection settings, final table DDL, and deployed API URLs remain unconfirmed and must be obtained before implementation.
+This is a logical design for a NestJS backend. Node.js and NestJS are confirmed by the user. The development setup is local Frontend delivery through VS Code Live Server, with the NestJS API running as a separate Node.js process. The target production environment is Windows Server with IIS; IIS will serve/proxy HTTP(S) traffic and forward API requests to the NestJS process. Exact IIS reverse-proxy configuration, process supervision, SQL Server version, connection settings, final table DDL, and deployed API URLs remain unconfirmed.
 
 The existing Google Apps Script services remain the current backend until migration and cutover are explicitly approved. Do not combine or rename the existing Apps Script handlers: deployment/project boundaries are not documented.
 
 ## 2. Target logical architecture
+
+### Development environment (confirmed)
+
+- Serve the existing frontend locally with VS Code Live Server.
+- Run the NestJS backend separately as a Node.js development process.
+- The browser calls the backend API on its development address; configure NestJS CORS to allow only the actual Live Server origin used locally.
+- Live Server serves static frontend files only; it does not host or execute the NestJS backend.
+
+### Production environment (confirmed target)
+
+- Deploy to Windows Server with IIS.
+- IIS handles the frontend web site and acts as a reverse proxy for API requests to the NestJS service.
+- NestJS remains a separate Node.js process/service; IIS does not execute NestJS itself.
+- Exact URL layout, IIS modules/rules, process supervision, TLS termination, and service account permissions require implementation-time confirmation.
+
 
 ```text
 Browser Frontend (HTML / CSS / JavaScript)
@@ -141,13 +156,13 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 
 The following must be confirmed; do not infer them:
 
-1. **Hosting/deployment:** Windows Server/IIS, another server/runtime, or another hosting arrangement.
-3. **SQL Server target:** version, host/instance, database name, authentication mode, and network/security constraints. Do not put credentials in this document or Git.
-4. **User source:** authoritative Users spreadsheet/export, exact headers, account/role data, and migration/reset policy for existing plaintext passwords.
-5. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
-6. **Assessment identity/repeat policy:** whether the same user may submit more than one assessment for the same visit and location, and how concurrent/repeated submissions are distinguished.
-7. **Date contract:** storage convention/time zone for timestamps and whether Jalali dates are display-only or must also be retained as source values.
-8. **Notifications:** whether Telegram/Bale notifications remain in scope for the replacement backend and which authorized configuration mechanism will be used.
+1. **IIS deployment details:** exact site/domain and URL layout, reverse-proxy mechanism/modules, NestJS process supervision, TLS termination, and service identity/permissions.
+2. **SQL Server target:** version, host/instance, database name, authentication mode, and network/security constraints. Do not put credentials in this document or Git.
+3. **User source:** authoritative Users spreadsheet/export, exact headers, account/role data, and migration/reset policy for existing plaintext passwords.
+4. **Authorization model:** current role names, permission matrix, and who may administer users, visits, questions, assessments, corrections, and reports.
+5. **Assessment identity/repeat policy:** whether the same user may submit more than one assessment for the same visit and location, and how concurrent/repeated submissions are distinguished.
+6. **Date contract:** storage convention/time zone for timestamps and whether Jalali dates are display-only or must also be retained as source values.
+7. **Notifications:** whether Telegram/Bale notifications remain in scope for the replacement backend and which authorized configuration mechanism will be used.
 
 ## 11. Verification status
 
