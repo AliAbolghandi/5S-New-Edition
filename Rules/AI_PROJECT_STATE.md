@@ -8,7 +8,7 @@
 
 The repository contains a Persian, RTL 5S evaluation web application for Rohina Jonoub Steel Complex. The browser application is separated from Google Apps Script source code. The current data backend is Google Sheets accessed through Apps Script.
 
-The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. An initial SQL Server user/role schema and one-time user migration utility have been added on branch `feature/user-auth-schema-migration`; they have not been executed or integration-tested. The current production backend remains Google Apps Script/Google Sheets.
+The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. The user reported executing the initial `AppUsers`/`AppRoles` DDL in `db5S`. Importing users from `5s-Users.xlsx` was explicitly canceled; do not run the retained Excel import utility. A first NestJS backend foundation is now committed directly to `main`, but local installation, build, SQL connectivity, and API runtime have not yet been tested. The current production backend remains Google Apps Script/Google Sheets.
 
 ## 2. Current repository structure
 
@@ -33,6 +33,17 @@ Assets are organized under:
 - `frontend/assets/vendor/jalalidatepicker/`
 
 The repository also has root-level `index.html`, `manifest.json`, and `sw.js`.
+
+### NestJS backend foundation (`backend/nestjs/`)
+
+- NestJS 11 scaffold with TypeScript configuration and npm scripts.
+- SQL Server connection through `mssql/msnodesqlv8` using Windows Integrated Authentication.
+- Confirmed local ODBC driver name: `ODBC Driver 17 for SQL Server`.
+- Database-backed `GET /health` diagnostic endpoint.
+- Explicit-origin CORS configuration, Helmet security headers, and global DTO validation defaults.
+- `.env` is excluded by `.gitignore`; `.env.example` contains non-secret local configuration.
+- Login/session, initial ADMIN bootstrap, role/permission guards, and 5S domain APIs are not implemented.
+- This scaffold has not yet been installed or run on the user's development computer.
 
 ### Current backend source
 
@@ -92,14 +103,12 @@ These details describe the current source code, not independently verified sprea
 - Microsoft SQL Server is the target database.
 - Development SQL Server: Microsoft SQL Server 2022 RTM, Standard Edition, 64-bit, version `16.0.1000.6`, installed on Windows 10 Enterprise computer `ws-abolghandii-01`; default instance is confirmed (`SERVERPROPERTY('InstanceName')` returned `NULL`), so the server/instance connection name is `ws-abolghandii-01`. A new development database named `db5S` has been created successfully. Windows Authentication is confirmed for local development; a separate SQL Login is not required. The Windows account running NestJS must receive the required permissions on `db5S`. Production service identity/permissions remain unconfirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
-- The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
+- Data migration must preserve location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments. Legacy user import from `5s-Users.xlsx` is canceled; target users will be managed through the new backend after account-creation rules are approved.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
 - Corrected assessments must create retained revisions rather than overwrite prior records.
-- User workbook `5s-Users.xlsx` was inspected: 13 non-empty records; 2 have `Admin`, and the 11 blank access values are confirmed by the user as `Evaluator`.
-- The exact source columns are `نام`, `نام خانوادگی`, `شماره همراه`, `رمز عبور`, `تاریخ ثبت نام`, and `سطح دسترسی`.
-- Eight password cells are numeric Excel cells. Their original leading-zero state cannot be determined from this workbook; the migration utility rejects numeric/blank password cells rather than silently changing credentials.
-- Eleven phone cells are numeric 10-digit values, while two are text 11-digit values. The source frontend validates phone numbers as `09` plus nine digits. The migration utility requires the explicit `--restore-leading-zero-for-numeric-phones` option before restoring a leading zero to 10-digit numeric phone cells.
-- The user confirmed that existing users must retain their current passwords. Passwords are to be hashed with Argon2id during migration, never stored in plaintext.
+- The user workbook was inspected historically: 13 non-empty records, with 2 Admin and 11 Evaluator values confirmed. The user subsequently canceled import from this workbook; it is not an approved source for authentication or seed data.
+- Historical inspection found numeric password and phone cells; do not use these details to perform a user import. The retained Excel migration utility must not be run unless the user renews approval.
+- New accounts and initial administrator creation require a separately approved backend flow using vetted password hashing; plaintext passwords must never be stored.
 - Authentication, authorization, server-side validation, rate limiting, and audit logging must be implemented in the target backend.
 
 ### Not yet confirmed — do not assume
@@ -110,7 +119,7 @@ These details describe the current source code, not independently verified sprea
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
 
-The initial user/role DDL is a scoped first migration, not the complete application schema. Do not treat it as executed. Continue implementation only against confirmed source contracts; ask before inferring unresolved permissions, session behavior, date semantics, or assessment identity rules.
+The initial user/role DDL is a scoped first schema, not the complete application schema; the user reported executing it. The Excel user-import utility remains canceled and must not be run. Continue implementation only against confirmed source contracts; ask before inferring unresolved permissions, session behavior, date semantics, or assessment identity rules.
 
 ## 7. Security status
 
@@ -129,15 +138,17 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 | Apps Script boundaries | Multiple files define global request handlers | Document each file's Apps Script project and deployment |
 | Authentication/authorization | Client stores identity/access fields in localStorage; server-side authorization is not evident in reviewed endpoints | Design and implement server-enforced authentication and role checks |
 | Data source configuration | Spreadsheet IDs and deployed web-app URLs are embedded in source | Move configuration/secrets appropriately without breaking existing deployments |
-| SQL Server migration | Initial user/role DDL and Excel migration utility exist on a feature branch; neither has been executed | Obtain a source workbook with password cells preserved as text, run the migration on the local SQL Server, and reconcile 13 accounts |
+| SQL Server migration | Initial user/role DDL is user-reported as executed; Excel user import is canceled | Implement and test approved new-user creation and initial-admin bootstrap flows; do not import the 13 workbook accounts |
 | Historical corrections | Business rule requires original and corrected assessments to remain | Implement revision-preserving schema and workflows; verify with tests |
 
 ## 9. Verification status
 
-This branch adds an initial SQL user/role DDL script and a one-time migration utility. Neither has been executed against the user's SQL Server, and no application API or runtime integration has been tested.
+The initial SQL user/role DDL is user-reported as executed. The Excel import utility was not run and is canceled by the user. The NestJS foundation is committed directly to `main`; local installation, build, SQL connectivity, and API runtime have not yet been tested.
 
 - Repository source review: previously performed; re-check relevant source before implementation.
-- SQL Server user/role DDL and user migration utility: **Added on `feature/user-auth-schema-migration`; not executed / not integration-tested**.
+- SQL Server user/role DDL: **User-reported as executed; not independently inspected in this update**.
+- Excel user import: **Canceled by user; not run**.
+- NestJS foundation: **Committed directly to `main`; not locally installed or runtime-tested**.
 - Google Apps Script integration: **Not tested in this update**.
 - Browser/end-to-end behavior: **Not tested in this update**.
 - PWA/offline behavior: **Not tested in this update**.
@@ -146,7 +157,7 @@ This branch adds an initial SQL user/role DDL script and a one-time migration ut
 
 ## 10. Change log
 
-- **2026-12-05:** Added an initial SQL Server user/role DDL and a one-time Excel-to-SQL migration utility on `feature/user-auth-schema-migration`. Confirmed 13 source users, role mapping (2 Admin, 11 Evaluator), password preservation requirement, and the numeric-password-cell limitation; the migration script refuses numeric passwords. The development database `db5S` was created. No SQL DDL execution, data import, backend authentication, or integration test has been performed.
+- **2026-12-05:** Added the initial SQL Server user/role DDL and a one-time Excel import utility. The user reported executing the DDL and explicitly canceled importing users from `5s-Users.xlsx`; the import utility must not be run unless renewed approval is given. Added the first NestJS backend foundation directly to `main`. Node.js `v24.19.0`, npm `11.17.0`, and 64-bit ODBC Driver 17 were confirmed. No local NestJS runtime or SQL connection test has yet been performed.
 - **2026-12-05:** Recorded confirmed assessment rules (32 questions per area, five S categories with 20 points each, six score choices 0–5, question-specific weights, and the weighted score formula); recorded the requirement to preserve original and corrected assessment revisions; confirmed SQL Server as the target database, Node.js/NestJS as the backend runtime/framework, local Live Server + separate NestJS development process, and Windows Server/IIS as the production target; recorded the development SQL Server computer `ws-abolghandii-01` with its default instance. SQL Server version and database name were subsequently confirmed; the user reported successful creation of `db5S`. Windows Authentication for local development was subsequently confirmed; production service identity and permissions remain open. Documented the user's instruction not to rotate Telegram/Bale credentials while keeping SEC-001 open. Documentation only; no application behavior changed.
 - **2026-12-02:** Recorded repository state after frontend/backend folder separation and CSS/JavaScript extraction. Added explicit notes for missing page references, Apps Script deployment separation, PWA path/cache concerns, and security findings visible in the source.
 
@@ -160,5 +171,5 @@ This branch adds an initial SQL user/role DDL script and a one-time migration ut
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
 - Exact IIS deployment configuration, production service identity/permissions, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed. The local SQL Server instance and new development database name `db5S` are confirmed.
-- No application code, SQL schema, live endpoint, deployment, or migration was changed or tested.
-- Repository change policy confirmed by user: commit project changes directly to `main`; do not leave requested completed changes only on a feature branch.
+- NestJS scaffold source was added directly to `main`; no local install, build, SQL connection, live endpoint, deployment, or data migration has been tested.
+- Repository change policy: all project source and documentation changes must be committed directly to `main`; do not create feature branches or pull requests for routine project changes. Production deployment and database execution still require explicit approval.
