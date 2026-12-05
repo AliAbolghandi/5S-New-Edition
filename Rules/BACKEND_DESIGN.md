@@ -204,3 +204,18 @@ This is only a foundation. Login/session, initial ADMIN bootstrap, permission gu
 ## 14. Local NestJS-to-SQL Server connection verified (2026-12-05)
 
 The user confirmed that after pulling the explicit ODBC connection-string implementation from `main`, the NestJS build and development server started successfully. The database-backed endpoint `GET http://127.0.0.1:3000/health` returned `{ "status": "ok", "database": "connected" }`. This verifies local development connectivity to `db5S` through Windows Integrated Authentication. It does not verify production service identity, production certificate trust, IIS reverse proxy, authentication/authorization, or the remaining 5S domain APIs.
+
+## 15. Confirmed authentication behavior and initial ADMIN bootstrap (2026-12-05)
+
+User-confirmed authentication behavior:
+
+- Login username is the user's mobile number.
+- Mobile number format is exactly 11 ASCII digits: `09XXXXXXXXX`.
+- Minimum password length is 8 characters.
+- Closing the browser requires fresh username/password entry.
+- Inactivity alone must not expire an authenticated session.
+- The session technology and storage mechanism remain undecided; implement only after the design is explicitly settled.
+
+The initial ADMIN bootstrap source is now committed at `backend/nestjs/scripts/bootstrap-admin.cjs`. It collects the administrator's profile interactively, reads the password without echoing it, confirms it, hashes it with Argon2id, and inserts the first ADMIN through the existing Windows Integrated Authentication SQL connection. The operation uses a serializable SQL transaction and a transaction-owned exclusive `sp_getapplock`; it checks for an existing ADMIN while holding the lock and refuses repeat bootstrap attempts. It uses parameterized SQL for the insert. It does not import workbook users or execute migrations.
+
+The CLI is source-committed but **not yet locally installed, built, or executed**. No account creation or SQL write has been performed by this change. Local build/runtime verification remains with the user.
