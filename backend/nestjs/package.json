@@ -12,7 +12,8 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main.js"
+    "start:prod": "node dist/main.js",
+    "admin:bootstrap": "node scripts/bootstrap-admin.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
@@ -26,7 +27,8 @@
     "mssql": "^12.8.4",
     "msnodesqlv8": "^6.3.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "argon2": "^0.45.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
