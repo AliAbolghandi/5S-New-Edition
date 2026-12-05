@@ -134,6 +134,7 @@ The following have not been verified and must not be described as secure:
 
 ## Changelog
 
+- **2026-12-05:** Added an initial NestJS backend foundation directly to `main` with Helmet security headers, explicit-origin CORS configuration, and global DTO validation defaults. These are baseline controls only; they do not resolve or close any of SEC-001 through SEC-009. The backend has not been locally built or runtime-tested. All existing findings remain OPEN.
 - **2026-12-05:** Recorded the numeric-password-cell limitation found in `5s-Users.xlsx` and the strict migration guard added on `feature/user-auth-schema-migration`. SEC-002 remains OPEN; no account migration or authentication remediation has been executed or verified.
 - **2026-12-05:** Recorded the user's explicit decision not to revoke/replace the Telegram and Bale bot credentials; SEC-001 remains OPEN because the source exposure is not technically mitigated or verified. Recorded SQL Server as the target architecture and the agreed security implementation scope. No security remediation is claimed.
 - **2026-12-02:** Initial source-based security review. Recorded hard-coded bot credentials, plaintext passwords, client-side role state, caller-supplied report identity, wildcard CORS, unsafe HTML interpolation, permissive server validation, missing visible login rate limiting, and localStorage persistence. No remediation was claimed by this entry.
