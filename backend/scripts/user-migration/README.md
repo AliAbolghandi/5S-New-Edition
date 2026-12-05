@@ -45,10 +45,10 @@ Set these environment variables in the same Windows terminal that will run the s
 ```powershell
 $env:DB_SERVER = "ws-abolghandii-01"
 $env:DB_NAME = "db5S"
-$env:DB_ODBC_DRIVER = "ODBC Driver 17 for SQL Server"
+$env:DB_ODBC_DRIVER = "<exact registered Microsoft SQL Server ODBC driver name>"
 ```
 
-If the installed ODBC driver has a different registered name, set its exact name in `DB_ODBC_DRIVER`.
+Set `DB_ODBC_DRIVER` to the exact Microsoft SQL Server ODBC driver name installed on the development computer. The example above is a placeholder, not a confirmed driver name.
 
 ## 4. Validate the workbook without database writes
 
