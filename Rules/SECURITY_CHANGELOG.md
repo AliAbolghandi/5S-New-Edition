@@ -148,3 +148,17 @@ The following have not been verified and must not be described as secure:
 - **2026-12-05:** Recorded the numeric-password-cell limitation found in `5s-Users.xlsx` and the strict migration guard added on `feature/user-auth-schema-migration`. SEC-002 remains OPEN; no account migration or authentication remediation has been executed or verified.
 - **2026-12-05:** Recorded the user's explicit decision not to revoke/replace the Telegram and Bale bot credentials; SEC-001 remains OPEN because the source exposure is not technically mitigated or verified. Recorded SQL Server as the target architecture and the agreed security implementation scope. No security remediation is claimed.
 - **2026-12-02:** Initial source-based security review. Recorded hard-coded bot credentials, plaintext passwords, client-side role state, caller-supplied report identity, wildcard CORS, unsafe HTML interpolation, permissive server validation, missing visible login rate limiting, and localStorage persistence. No remediation was claimed by this entry.
+
+
+## Authentication/session implementation update (2026-12-05)
+
+- Added the initial NestJS authentication endpoints: `POST /auth/login`, `GET /auth/me`, and `POST /auth/logout`.
+- Login accepts the confirmed mobile-number format and minimum 8-character password, verifies the stored Argon2id hash, and rejects inactive users with a generic credential error.
+- Successful login creates a cryptographically random opaque session token. Only its SHA-256 digest is stored in SQL Server (`dbo.AppSessions`); the raw token is returned only as an HttpOnly cookie named `5s.sid`.
+- Cookie settings: `HttpOnly`, `SameSite=Strict`, no `Max-Age` or `Expires`, and `Secure` in production. Credentialed CORS remains restricted to explicit configured origins. Login/logout also validate the exact allowed `Origin`.
+- Logout revokes the matching server-side session. Session authentication checks revocation and current account activation on every request.
+- No inactivity timeout or automatic server-side session expiry is implemented, per user decision.
+- Browser session cookies can be restored by browser session-restore features. Therefore, requiring a new login after every browser restart cannot be guaranteed solely by a session cookie across all browser configurations. Explicit logout revokes the server-side session.
+- Added manual SQL migration `backend/sql/migrations/002_create_app_sessions.sql`. It has **not** been executed. The NestJS endpoints cannot operate until the migration is reviewed and applied to the intended database.
+- The user declined login rate limiting for now. No failed-attempt throttling is implemented; SEC-008 remains OPEN. This deferral is not a security mitigation.
+- No existing SEC finding is closed by this implementation. Runtime, integration, browser, CSRF, and production verification remain pending.
