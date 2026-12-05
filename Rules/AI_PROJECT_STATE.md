@@ -198,3 +198,21 @@ The initial SQL user/role DDL is user-reported as executed. The Excel import uti
 - The user confirmed `GET http://127.0.0.1:3000/health` returned `{ "status": "ok", "database": "connected" }`.
 - Local NestJS → SQL Server `db5S` connectivity using Windows Integrated Authentication is verified.
 - This verification applies only to the user's local development environment. Production SQL connectivity, service identity, certificate trust, IIS reverse proxy, authentication, and domain APIs remain unverified or unimplemented.
+
+## 15. Confirmed authentication decisions and initial ADMIN bootstrap (2026-12-05)
+
+The following login requirements were explicitly confirmed by the user:
+
+- The mobile number is the username used for login.
+- The mobile number must contain exactly 11 ASCII digits in the format `09XXXXXXXXX`.
+- The minimum password length is 8 characters.
+- Closing the browser requires the user to enter the mobile number and password again.
+- An inactive user session must not expire merely because of inactivity.
+- The exact session implementation (cookie/session store or token mechanism) remains undecided; do not infer it from the behavioral requirements above.
+
+A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/scripts/bootstrap-admin.cjs` and committed to `main`. It prompts for the administrator's first name, last name, mobile number, and a hidden password confirmation; hashes the password using Argon2id; uses the existing SQL Server Windows Integrated Authentication connection configuration; and performs the ADMIN-existence guard and insert inside a serializable transaction protected by a SQL Server application lock. It refuses to proceed if an ADMIN already exists. The command does not import users from Excel and does not execute the schema migration.
+
+- Package dependency `argon2` and npm script `admin:bootstrap` have been added.
+- The command is source-committed but has **not** yet been installed, built, or run against SQL Server. No ADMIN account has been created by this work.
+- The user previously confirmed the local NestJS build/startup and database-backed `GET /health` result `{ "status": "ok", "database": "connected" }`; local SQL connectivity is verified. This does not verify the new CLI.
+- The command must be reviewed and run only against the intended development database after the user confirms the local environment. Production execution is not authorized.
