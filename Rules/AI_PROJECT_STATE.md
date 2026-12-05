@@ -8,7 +8,7 @@
 
 The repository contains a Persian, RTL 5S evaluation web application for Rohina Jonoub Steel Complex. The browser application is separated from Google Apps Script source code. The current data backend is Google Sheets accessed through Apps Script.
 
-The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. The user reported executing the initial `AppUsers`/`AppRoles` DDL in `db5S`. Importing users from `5s-Users.xlsx` was explicitly canceled; do not run the retained Excel import utility. A first NestJS backend foundation is now committed directly to `main`, but local installation, build, SQL connectivity, and API runtime have not yet been tested. The current production backend remains Google Apps Script/Google Sheets.
+The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. The user reported executing the initial `AppUsers`/`AppRoles` DDL in `db5S`. Importing users from `5s-Users.xlsx` was explicitly canceled; do not run the retained Excel import utility. A first NestJS backend foundation is committed directly to `main`. On the user's computer, dependencies are installed (`mssql@12.8.4`, `msnodesqlv8@6.3.0`), NestJS watch compilation reported zero TypeScript errors, and both direct ODBC and a standalone `mssql/msnodesqlv8` connection-string test successfully connected to `db5S`. The initial NestJS structured connection configuration still failed; the database service has now been changed to construct an explicit ODBC connection string. The updated NestJS service and `/health` endpoint have not yet been retested. The current production backend remains Google Apps Script/Google Sheets.
 
 ## 2. Current repository structure
 
@@ -37,13 +37,13 @@ The repository also has root-level `index.html`, `manifest.json`, and `sw.js`.
 ### NestJS backend foundation (`backend/nestjs/`)
 
 - NestJS 11 scaffold with TypeScript configuration and npm scripts.
-- SQL Server connection through `mssql/msnodesqlv8` using Windows Integrated Authentication.
+- SQL Server connection through `mssql/msnodesqlv8` using Windows Integrated Authentication and an explicit ODBC connection string assembled from `.env` values.
 - Confirmed local ODBC driver name: `ODBC Driver 17 for SQL Server`.
 - Database-backed `GET /health` diagnostic endpoint.
 - Explicit-origin CORS configuration, Helmet security headers, and global DTO validation defaults.
 - `.env` is excluded by `.gitignore`; `.env.example` contains non-secret local configuration.
 - Login/session, initial ADMIN bootstrap, role/permission guards, and 5S domain APIs are not implemented.
-- This scaffold has not yet been installed or run on the user's development computer.
+- Local dependencies are installed and the user reported zero TypeScript compilation errors. Direct ODBC and standalone `mssql/msnodesqlv8` connection-string tests succeeded. The updated NestJS database service and HTTP health endpoint remain unverified.
 
 ### Current backend source
 
@@ -143,12 +143,18 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 
 ## 9. Verification status
 
-The initial SQL user/role DDL is user-reported as executed. The Excel import utility was not run and is canceled by the user. The NestJS foundation is committed directly to `main`; local installation, build, SQL connectivity, and API runtime have not yet been tested.
+The initial SQL user/role DDL is user-reported as executed. The Excel import utility was not run and is canceled by the user. The NestJS foundation is committed directly to `main`. Local dependency installation and watch-mode TypeScript compilation were completed by the user; compilation reported zero errors. Direct ODBC and standalone Node.js `mssql/msnodesqlv8` connection-string tests succeeded. The previous NestJS object-based connection attempt failed with `-2146893019`. The service was then changed on `main` to use an explicit ODBC connection string; this updated implementation and `/health` endpoint have not yet been retested.
 
 - Repository source review: previously performed; re-check relevant source before implementation.
 - SQL Server user/role DDL: **User-reported as executed; not independently inspected in this update**.
 - Excel user import: **Canceled by user; not run**.
-- NestJS foundation: **Committed directly to `main`; not locally installed or runtime-tested**.
+- NestJS dependencies: **Installed locally; `mssql@12.8.4` and `msnodesqlv8@6.3.0` confirmed**.
+- NestJS watch compilation: **User-reported; zero TypeScript errors**.
+- Direct ODBC test: **User-reported successful connection to `db5S` using Windows Authentication and `TrustServerCertificate=Yes`**.
+- Standalone Node.js `mssql/msnodesqlv8` connection-string test: **User-reported successful connection**.
+- Previous NestJS object-config connection: **Failed with ODBC code `-2146893019`**.
+- Updated NestJS connection-string implementation: **Committed to `main`; not yet run after the change**.
+- HTTP `/health`: **Not yet verified**.
 - Google Apps Script integration: **Not tested in this update**.
 - Browser/end-to-end behavior: **Not tested in this update**.
 - PWA/offline behavior: **Not tested in this update**.
@@ -173,3 +179,13 @@ The initial SQL user/role DDL is user-reported as executed. The Excel import uti
 - Exact IIS deployment configuration, production service identity/permissions, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed. The local SQL Server instance and new development database name `db5S` are confirmed.
 - NestJS scaffold source was added directly to `main`; no local install, build, SQL connection, live endpoint, deployment, or data migration has been tested.
 - Repository change policy: all project source and documentation changes must be committed directly to `main`; do not create feature branches or pull requests for routine project changes. Production deployment and database execution still require explicit approval.
+
+
+## 12. SQL Server connection troubleshooting update (2026-12-05)
+
+- The user confirmed the local `.env` file at `H:\5S_Project\backend\nestjs\.env` contains `DB_TRUST_SERVER_CERTIFICATE=true`; the earlier PowerShell output showing `false` was from before the later file modification.
+- The user successfully connected to `db5S` using PowerShell ODBC with Windows Integrated Authentication, encryption enabled, and `TrustServerCertificate=Yes`.
+- The user successfully connected using a standalone Node.js call to `mssql/msnodesqlv8` with an explicit ODBC connection string.
+- The earlier NestJS configuration used separate `server`, `database`, `driver`, and `options` fields and failed with ODBC code `-2146893019`.
+- `backend/nestjs/src/database/database.service.ts` was updated to build an explicit ODBC connection string, including the configured encryption and certificate-trust flags. This update is committed to `main`; it has not yet been run locally.
+- Do not claim the NestJS SQL connection or `/health` endpoint is fixed until the user runs the updated code and confirms the result. The local development setting `DB_TRUST_SERVER_CERTIFICATE=true` is not approved for production; production must use a trusted SQL Server certificate.
