@@ -117,7 +117,7 @@ The eventual API should expose capability groups for:
 - personal and administrative reports;
 - audit events.
 
-Exact HTTP routes, payload fields, pagination, status codes, and session/token format are intentionally pending the hosting and source-contract decisions.
+Initial authentication routes are implemented as `POST /auth/login`, `GET /auth/me`, and `POST /auth/logout`. Login payload is `{ phoneNumber, password }`. The session token is opaque and stored only as a SHA-256 digest in `dbo.AppSessions`; the browser receives an HttpOnly, SameSite=Strict session cookie. These endpoints are an initial authentication slice, not a complete authorization system.
 
 ## 7. Transaction and data-integrity requirements
 
@@ -135,8 +135,8 @@ Exact HTTP routes, payload fields, pagination, status codes, and session/token f
 - Never store or return plaintext passwords.
 - Enforce authorization on every protected API request, including report ownership and question maintenance.
 - Treat all client input and imported spreadsheet values as untrusted; validate types, lengths, ranges, and payload size server-side.
-- Apply login and sensitive-operation rate limiting.
-- Use secure session/token handling appropriate to the confirmed hosting topology.
+- Apply login and sensitive-operation rate limiting. The user deferred login rate limiting for now; failed-attempt throttling is not implemented and SEC-008 remains OPEN.
+- Use secure session/token handling appropriate to the confirmed hosting topology. The initial implementation uses a 32-byte random opaque token, stores only its SHA-256 digest in SQL Server, and sends the token in an HttpOnly, SameSite=Strict cookie without Max-Age/Expires; Secure is enabled in production. Logout revokes the database session. No inactivity timeout or automatic server-side expiry is configured. Browser session-restore may restore session cookies after restart, so browser closure cannot force a fresh login in every browser configuration.
 - Restrict CORS to confirmed frontend origins; CORS is not an access-control mechanism.
 - Avoid unsafe HTML rendering; use safe text output/encoding.
 - Keep secrets in an appropriate server-side secret store, not Git.
@@ -179,7 +179,7 @@ The following initial scaffold is now present under `backend/nestjs/`:
 - Explicit-origin CORS, Helmet, and global DTO validation defaults.
 - `.env.example` and `.gitignore` for local configuration and secret exclusion.
 
-This is only a foundation. Login/session, initial ADMIN bootstrap, permission guards, and 5S domain APIs are not implemented. Local npm installation, TypeScript build, SQL connection, and HTTP health check have not been run.
+This is the initial backend foundation. The one-time ADMIN bootstrap source has been executed successfully by the user against local `db5S`. Initial login/session endpoints are source-committed, but the session-table migration is manual and has not been executed. Domain authorization guards, the full role/permission matrix, and 5S domain APIs are not implemented. The user has verified the existing local SQL health endpoint; the new authentication code has not yet been locally built or runtime-tested.
 
 ## 12. Verification status
 
@@ -187,7 +187,9 @@ This is only a foundation. Login/session, initial ADMIN bootstrap, permission gu
 - Logical architecture and migration requirements: documented as a proposal.
 - Initial user/role DDL: user-reported as executed; independent database inspection not performed. The complete application schema is not created.
 - NestJS backend foundation: committed directly to `main`; local installation, build, and SQL connectivity are not yet tested.
-- Login/session, initial ADMIN bootstrap, role permission guards, and 5S domain APIs: not implemented.
+- Initial ADMIN bootstrap: user-confirmed successful execution against local `db5S`.
+- Initial login/session API: source-committed; SQL migration and local runtime verification pending.
+- Full role permission guards and 5S domain APIs: not implemented.
 - SQL connectivity, authentication, integration, browser, migration, and production tests: not performed.
 - No live deployment or cutover has been performed.
 
@@ -219,3 +221,32 @@ User-confirmed authentication behavior:
 The initial ADMIN bootstrap source is now committed at `backend/nestjs/scripts/bootstrap-admin.cjs`. It collects the administrator's profile interactively, reads the password without echoing it, confirms it, hashes it with Argon2id, and inserts the first ADMIN through the existing Windows Integrated Authentication SQL connection. The operation uses a serializable SQL transaction and a transaction-owned exclusive `sp_getapplock`; it checks for an existing ADMIN while holding the lock and refuses repeat bootstrap attempts. It uses parameterized SQL for the insert. It does not import workbook users or execute migrations. The CLI refuses any target other than the confirmed local development server/database and requires the operator to type `db5S` as an additional target confirmation.
 
 The CLI is source-committed but **not yet locally installed, built, or executed**. No account creation or SQL write has been performed by this change. Local build/runtime verification remains with the user.
+
+
+## 16. Initial authentication and session implementation (2026-12-05)
+
+### Routes
+
+- `POST /auth/login` — accepts `phoneNumber` and `password`; validates the mobile-number format and minimum password length; verifies Argon2id and rejects inactive users.
+- `GET /auth/me` — returns the current authenticated user's basic profile.
+- `POST /auth/logout` — revokes the current server-side session and clears the browser cookie.
+
+### Session model
+
+- The API generates a cryptographically random 32-byte opaque token at login.
+- The raw token is sent only in the `5s.sid` cookie; only a SHA-256 digest is stored in SQL Server.
+- Cookie flags: HttpOnly, SameSite=Strict, no Max-Age/Expires, and Secure in production.
+- Credentialed CORS is restricted to configured explicit frontend origins. Login/logout additionally require an exact allowed Origin header.
+- Session records are stored in `dbo.AppSessions`; a session is rejected when revoked or when its user is inactive.
+- There is no inactivity timeout or automatic server-side expiry. Browser session-restore functionality may restore session cookies after a browser restart; explicit logout guarantees server-side revocation.
+- Frontend requests must use `credentials: 'include'`. Frontend integration is not yet implemented.
+
+### Database and deferred controls
+
+- Manual migration: `backend/sql/migrations/002_create_app_sessions.sql`. It has not been executed; review and apply it manually to local development `db5S` before testing these endpoints.
+- The user declined login rate limiting for now. Failed-attempt throttling is intentionally deferred; SEC-008 remains OPEN.
+- The initial API does not yet provide the complete role/permission authorization model or 5S domain endpoints.
+
+### Verification
+
+The source has been committed directly to `main`. Authentication build, SQL migration execution, endpoint tests, browser cookie tests, CSRF testing, and production HTTPS/IIS verification have not been performed. Do not describe authentication as runtime-verified until these checks are completed.
