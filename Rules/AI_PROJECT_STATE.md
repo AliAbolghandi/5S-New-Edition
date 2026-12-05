@@ -8,7 +8,7 @@
 
 The repository contains a Persian, RTL 5S evaluation web application for Rohina Jonoub Steel Complex. The browser application is separated from Google Apps Script source code. The current data backend is Google Sheets accessed through Apps Script.
 
-The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. The user reported executing the initial `AppUsers`/`AppRoles` DDL in `db5S`. Importing users from `5s-Users.xlsx` was explicitly canceled; do not run the retained Excel import utility. A first NestJS backend foundation is committed directly to `main`. On the user's computer, dependencies are installed (`mssql@12.8.4`, `msnodesqlv8@6.3.0`), NestJS watch compilation reported zero TypeScript errors, and both direct ODBC and a standalone `mssql/msnodesqlv8` connection-string test successfully connected to `db5S`. The initial NestJS structured connection configuration still failed; the database service has now been changed to construct an explicit ODBC connection string. The updated NestJS service and `/health` endpoint have not yet been retested. The current production backend remains Google Apps Script/Google Sheets.
+The user has selected Microsoft SQL Server and confirmed Node.js/NestJS, local Live Server development, and Windows Server/IIS production hosting. The user reported executing the initial `AppUsers`/`AppRoles` DDL in `db5S`. Importing users from `5s-Users.xlsx` was explicitly canceled; do not run the retained Excel import utility. A first NestJS backend foundation is committed directly to `main`. On the user's computer, dependencies are installed (`mssql@12.8.4`, `msnodesqlv8@6.3.0`), NestJS watch compilation reported zero TypeScript errors, and both direct ODBC and a standalone `mssql/msnodesqlv8` connection-string test successfully connected to `db5S`. The initial NestJS structured connection configuration still failed; the database service has now been changed to construct an explicit ODBC connection string. The updated NestJS service was pulled to the user's local working copy, built, and started successfully. The user confirmed `GET /health` returned `{ "status": "ok", "database": "connected" }`; local NestJS-to-SQL Server connectivity is verified. The current production backend remains Google Apps Script/Google Sheets.
 
 ## 2. Current repository structure
 
@@ -153,8 +153,8 @@ The initial SQL user/role DDL is user-reported as executed. The Excel import uti
 - Direct ODBC test: **User-reported successful connection to `db5S` using Windows Authentication and `TrustServerCertificate=Yes`**.
 - Standalone Node.js `mssql/msnodesqlv8` connection-string test: **User-reported successful connection**.
 - Previous NestJS object-config connection: **Failed with ODBC code `-2146893019`**.
-- Updated NestJS connection-string implementation: **Committed to `main`; not yet run after the change**.
-- HTTP `/health`: **Not yet verified**.
+- Updated NestJS connection-string implementation: **Committed to `main`, pulled locally, built, and started successfully**.
+- HTTP `/health`: **User-confirmed success: `{ "status": "ok", "database": "connected" }`**.
 - Google Apps Script integration: **Not tested in this update**.
 - Browser/end-to-end behavior: **Not tested in this update**.
 - PWA/offline behavior: **Not tested in this update**.
@@ -189,3 +189,12 @@ The initial SQL user/role DDL is user-reported as executed. The Excel import uti
 - The earlier NestJS configuration used separate `server`, `database`, `driver`, and `options` fields and failed with ODBC code `-2146893019`.
 - `backend/nestjs/src/database/database.service.ts` was updated to build an explicit ODBC connection string, including the configured encryption and certificate-trust flags. This update is committed to `main`; it has not yet been run locally.
 - Do not claim the NestJS SQL connection or `/health` endpoint is fixed until the user runs the updated code and confirms the result. The local development setting `DB_TRUST_SERVER_CERTIFICATE=true` is not approved for production; production must use a trusted SQL Server certificate.
+
+
+## 13. NestJS SQL connectivity verified (2026-12-05)
+
+- The user pulled the explicit ODBC connection-string implementation from `main` into the local working copy.
+- The user ran the NestJS build and started the development server successfully.
+- The user confirmed `GET http://127.0.0.1:3000/health` returned `{ "status": "ok", "database": "connected" }`.
+- Local NestJS → SQL Server `db5S` connectivity using Windows Integrated Authentication is verified.
+- This verification applies only to the user's local development environment. Production SQL connectivity, service identity, certificate trust, IIS reverse proxy, authentication, and domain APIs remain unverified or unimplemented.
