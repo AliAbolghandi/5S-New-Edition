@@ -2,21 +2,27 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import * as sql from 'mssql/msnodesqlv8';
 
+function odbcValue(value: string): string {
+  return `{${value.replace(/}/g, '}}')}}`;
+}
+
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DatabaseService.name);
   private readonly pool: sql.ConnectionPool;
 
   constructor(config: ConfigService) {
+    const connectionString = [
+      `Driver=${odbcValue(config.getOrThrow<string>('DB_ODBC_DRIVER'))}`,
+      `Server=${odbcValue(config.getOrThrow<string>('DB_SERVER'))}`,
+      `Database=${odbcValue(config.getOrThrow<string>('DB_DATABASE'))}`,
+      'Trusted_Connection=Yes',
+      `Encrypt=${config.get<boolean>('DB_ENCRYPT', true) ? 'Yes' : 'No'}`,
+      `TrustServerCertificate=${config.get<boolean>('DB_TRUST_SERVER_CERTIFICATE', false) ? 'Yes' : 'No'}`,
+    ].join(';') + ';';
+
     this.pool = new sql.ConnectionPool({
-      server: config.getOrThrow<string>('DB_SERVER'),
-      database: config.getOrThrow<string>('DB_DATABASE'),
-      driver: config.getOrThrow<string>('DB_ODBC_DRIVER'),
-      options: {
-        trustedConnection: true,
-        encrypt: config.get<boolean>('DB_ENCRYPT', true),
-        trustServerCertificate: config.get<boolean>('DB_TRUST_SERVER_CERTIFICATE', false),
-      },
+      connectionString,
       connectionTimeout: 15000,
       requestTimeout: 15000,
       pool: {
