@@ -90,6 +90,7 @@ These details describe the current source code, not independently verified sprea
 ### Confirmed
 
 - Microsoft SQL Server is the target database.
+- Development SQL Server: installed on the developer's own computer; instance, version, database name, and authentication mode are still to be confirmed.
 - The browser must not connect directly to SQL Server; a server-side API is required.
 - The migration must preserve users, location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
@@ -100,8 +101,7 @@ These details describe the current source code, not independently verified sprea
 
 - NestJS application structure, package/version choices, and concrete implementation conventions.
 - Exact IIS site/domain and URL layout, reverse-proxy configuration/modules, process supervision method, TLS termination, and service account permissions.
-- SQL Server version, host, instance, database name, and network/security topology.
-- Exact IIS site/domain and URL layout, reverse-proxy configuration, NestJS process supervision, TLS termination, and service identity/permissions.
+- Local SQL Server version, instance name, database name, authentication mode, and connection/security settings.
 - Authentication/session mechanism and authoritative role/permission model.
 - Exact mapping of all current spreadsheet columns and formulas to SQL tables.
 - Migration window, source freeze/cutover procedure, and rollback procedure.
@@ -151,8 +151,9 @@ This documentation-only update does not include application code changes or runt
 - User selected **Node.js** as the backend runtime and **NestJS** as its framework.
 - User confirmed the development workflow: frontend through local VS Code Live Server, NestJS as a separate local process.
 - User confirmed the production target: Windows Server with IIS; detailed IIS reverse-proxy and process-supervision settings remain open.
+- User confirmed the development SQL Server will be installed on the same computer; SQL Server version, instance, database name, and authentication mode remain open.
 - Added `Rules/BACKEND_DESIGN.md` to `main` as the logical architecture and migration baseline for the SQL Server-backed Node.js API.
 - The design maps current Google Sheets data domains to the target SQL Server backend and records the supplied workbook profile (29 location question sets × 32 questions; 6,080 detailed grade rows; 190 summary rows; 111 visit records).
-- Exact IIS deployment configuration, SQL Server target details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
+- Exact IIS deployment configuration, local SQL Server instance/database/authentication details, authoritative user export, authorization matrix, and repeat-assessment identity policy remain unconfirmed.
 - No application code, SQL schema, live endpoint, deployment, or migration was changed or tested.
 - Repository change policy confirmed by user: commit project changes directly to `main`; do not leave requested completed changes only on a feature branch.
