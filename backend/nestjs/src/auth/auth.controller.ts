@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { LoginDto } from './dto/login.dto';
 import { AuthService } from './auth.service';
 import { SessionAuthGuard } from './session-auth.guard';
+import { AllowedOriginGuard } from './allowed-origin.guard';
 import { AuthenticatedRequest } from './auth.types';
 
 const SESSION_COOKIE_NAME = '5s.sid';
@@ -11,6 +12,7 @@ const SESSION_COOKIE_NAME = '5s.sid';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @UseGuards(AllowedOriginGuard)
   @Post('login')
   async login(
     @Body() body: LoginDto,
@@ -27,7 +29,7 @@ export class AuthController {
     return { user: request.authUser };
   }
 
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(AllowedOriginGuard, SessionAuthGuard)
   @Post('logout')
   async logout(
     @Req() request: Request,
