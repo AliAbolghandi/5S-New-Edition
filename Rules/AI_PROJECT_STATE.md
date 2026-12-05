@@ -215,4 +215,4 @@ A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/
 - Package dependency `argon2` and npm script `admin:bootstrap` have been added.
 - The command is source-committed but has **not** yet been installed, built, or run against SQL Server. No ADMIN account has been created by this work.
 - The user previously confirmed the local NestJS build/startup and database-backed `GET /health` result `{ "status": "ok", "database": "connected" }`; local SQL connectivity is verified. This does not verify the new CLI.
-- The command must be reviewed and run only against the intended development database after the user confirms the local environment. Production execution is not authorized.
+- The command is hard-restricted in source to `NODE_ENV=development`, server `ws-abolghandii-01`, and database `db5S`; it also requires the operator to type `db5S` before continuing. Production execution is not authorized.
