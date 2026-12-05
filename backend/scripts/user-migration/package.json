@@ -1,0 +1,16 @@
+{
+  "name": "5s-user-migration",
+  "private": true,
+  "version": "1.0.0",
+  "description": "One-time migration of 5S users to SQL Server with Argon2id password hashing",
+  "type": "module",
+  "scripts": {
+    "migrate": "node migrate-users.mjs"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1",
+    "msnodesqlv8": "^5.3.0",
+    "mssql": "^11.0.1",
+    "xlsx": "^0.18.5"
+  }
+}

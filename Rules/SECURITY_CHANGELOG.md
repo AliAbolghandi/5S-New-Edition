@@ -30,6 +30,7 @@
 - **Risk:** A spreadsheet disclosure or privileged access exposes reusable user passwords.
 - **Required action:** Design a migration to a vetted password-hashing algorithm with unique salts and appropriate work factors. Do not implement a custom cryptographic scheme. Plan how existing accounts will be migrated or forced to reset passwords.
 - **Target architecture note:** The user has selected SQL Server as the target database. Password hashing and authentication must be implemented in the server-side backend, not in browser code or by storing plaintext in SQL Server.
+- **Migration evidence (2026-12-05):** The separately supplied `5s-Users.xlsx` contains 13 user records; eight password cells are numeric Excel cells. Their original leading-zero state cannot be established from the workbook. The migration utility on `feature/user-auth-schema-migration` rejects numeric/blank password cells and does not import them. This is a safeguard, not a remediation of the current Apps Script plaintext-password exposure.
 - **Verification:** Not performed. Confirm no plaintext passwords are stored or returned, and test registration, login, reset/migration, and incorrect-password behavior.
 
 ### SEC-003 — Client-side identity and role data are trusted by the UI
@@ -133,5 +134,6 @@ The following have not been verified and must not be described as secure:
 
 ## Changelog
 
+- **2026-12-05:** Recorded the numeric-password-cell limitation found in `5s-Users.xlsx` and the strict migration guard added on `feature/user-auth-schema-migration`. SEC-002 remains OPEN; no account migration or authentication remediation has been executed or verified.
 - **2026-12-05:** Recorded the user's explicit decision not to revoke/replace the Telegram and Bale bot credentials; SEC-001 remains OPEN because the source exposure is not technically mitigated or verified. Recorded SQL Server as the target architecture and the agreed security implementation scope. No security remediation is claimed.
 - **2026-12-02:** Initial source-based security review. Recorded hard-coded bot credentials, plaintext passwords, client-side role state, caller-supplied report identity, wildcard CORS, unsafe HTML interpolation, permissive server validation, missing visible login rate limiting, and localStorage persistence. No remediation was claimed by this entry.
