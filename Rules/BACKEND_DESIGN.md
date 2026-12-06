@@ -271,7 +271,7 @@ Historical grade records are grouped by visit date, evaluation date, auditor nam
 ### Committed implementation
 
 - backend/sql/migrations/003_create_5s_domain_schema.sql: schema-only DDL for import batches, organizational units, areas, question-set versions, questions, visit schedules, assessments, and answer snapshots.
-- backend/nestjs/scripts/import_5s_workbook.py: opt-in importer using openpyxl and pyodbc. It validates source headers, counts, dates, score ranges, question-set structure, detail/summary key equality, and score reconciliation. Default is dry-run. --apply is required for writes, and the operator must type the target database name. Identical source files are detected by SHA-256 and not imported twice.
+- backend/nestjs/scripts/import_5s_workbook.py: opt-in importer using openpyxl and pyodbc. It validates source headers, counts, dates, score ranges, question-set structure, detail/summary key equality, and score reconciliation. Default is dry-run. --apply is required for writes, the importer is hard-restricted to the confirmed local target ws-abolghandii-01/db5S, and the operator must type that exact target. Identical source files are detected by SHA-256 and not imported twice.
 - backend/nestjs/src/assessment-data/: authenticated read API. GET /assessment-data?date=YYYY/MM/DD returns the latest published question set for each area and schedules active on that Jalali date. The route is protected by SessionAuthGuard.
 - backend/nestjs/src/app.module.ts: registers the new module.
 
