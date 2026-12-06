@@ -115,7 +115,7 @@ if (!window.AuthClient) {
         TarikhBazdid = result.schedule?.startDate || "";
         TrikhArzyabi = result.schedule?.endDate || "";
 
-        if (!TarikhBazdid || !TrikhArzyabi || !/^\\d{4}\\/\\d{2}\\/\\d{2}$/.test(TrikhArzyabi)) {
+        if (!TarikhBazdid || !TrikhArzyabi || !/^\d{4}\/\d{2}\/\d{2}$/.test(TrikhArzyabi)) {
           showModal("تاریخ ارزیابی معتبر نیست. لطفا به مدیریت شبکه اطلاع دهید.");
           document.getElementById("factoryLoading").style.display = "none";
           return;
