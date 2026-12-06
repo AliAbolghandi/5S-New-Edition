@@ -179,3 +179,11 @@ The following have not been verified and must not be described as secure:
 - **2026-12-05 frontend runtime follow-up:** the user reported that `window.AuthClient` was undefined when login was clicked. A defensive fallback is being added to the login and assessment entry scripts. This is a client-side availability fix only; confirm the asset-loading cause and test in the browser before considering the integration verified.
 
 - 2026-12-06 — SQL workbook migration foundation: Added a local-only importer for the confirmed 5S workbook. It defaults to validation-only dry-run, requires an explicit --apply switch and typed confirmation of the fixed local target ws-abolghandii-01/db5S before writes, uses Windows Integrated Authentication and parameterized SQL statements, records the source SHA-256 for duplicate-import prevention, and runs data inserts in one transaction. It does not import user credentials, expose SQL credentials, change Google Apps Script, or execute automatically. The new authenticated assessment-data read route uses the existing server-side SessionAuthGuard. These are source-level controls only; the importer, schema, API build, and runtime behavior have not yet been tested on the user's machine. SEC-001 through SEC-009 remain OPEN; no finding is closed by this change.
+
+
+## SQL-backed assessment read path — limited security update (2026-12-06)
+
+- The assessment page now reads questions and active visit schedules from the NestJS `GET /assessment-data` endpoint, which uses the existing `SessionAuthGuard` and credentialed session cookie.
+- This replaces the browser's direct public Google Sheets CSV reads for these two datasets in the assessment page only.
+- Assessment submission still targets the legacy Google Apps Script endpoint, which does not validate the SQL Server session. Therefore, this change does not establish authenticated write authorization and does not close SEC-001 through SEC-009.
+- The API/frontend source transition is committed, but the updated backend build and browser integration have not yet been verified after this change.
