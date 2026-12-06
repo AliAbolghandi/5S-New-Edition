@@ -269,7 +269,7 @@ The user confirmed that 5S-Question.xlsx is the complete and latest source workb
 
 ### SQL migration source committed
 - backend/sql/migrations/003_create_5s_domain_schema.sql creates organizational units, evaluation areas, versioned question sets, questions, visit schedules, assessments, answer snapshots, and import-batch tracking. It is schema-only and has not been executed.
-- backend/nestjs/scripts/import_5s_workbook.py validates the workbook and imports it using Windows Integrated Authentication via ODBC Driver 17. Dry-run is the default; database writes require --apply and an explicit typed database-name confirmation. It is idempotent for an identical workbook SHA-256. It preserves all seven incomplete schedule rows and stores historical question text/weight snapshots with assessment answers.
+- backend/nestjs/scripts/import_5s_workbook.py validates the workbook and imports it using Windows Integrated Authentication via ODBC Driver 17. Dry-run is the default; database writes require --apply and an explicit typed database-name confirmation. It is idempotent for an identical workbook SHA-256. It is hard-restricted to ws-abolghandii-01/db5S and requires typing that exact target before writes. It preserves all seven incomplete schedule rows and stores historical question text/weight snapshots with assessment answers.
 - The importer has not been run. No rows have been written to SQL Server by this migration work. The user must install openpyxl and pyodbc, run the dry-run, execute migration 003 manually in SSMS, then explicitly run the importer with --apply.
 
 ### First authenticated read API source committed
