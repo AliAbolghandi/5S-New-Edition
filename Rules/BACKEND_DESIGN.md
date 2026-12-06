@@ -278,3 +278,12 @@ Historical grade records are grouped by visit date, evaluation date, auditor nam
 ### Not yet performed
 
 No migration 003 execution, workbook import, database write, NestJS build after this change, API runtime test, or frontend data-source switch has been performed. The frontend continues to use Google Sheets/Apps Script. The importer does not import users and does not disable or modify Google Apps Script. Proceed only after the user runs the dry-run and reviews its counts.
+
+
+## 12. Assessment import uniqueness index correction (2026-12-06)
+
+The initial migration 003 index attempted to enforce uniqueness on `(SourceImportBatchId, SourceGroupKey)`, where `SourceGroupKey` is `NVARCHAR(1000)`. This can produce a 2,016-byte key and exceeds SQL Server 2022's 1,700-byte nonclustered-index key limit.
+
+The corrected unique index uses the actual assessment grouping dimensions already used by the importer:
+`(SourceImportBatchId, VisitDateJalali, EvaluationDateJalali, AuditorNameSnapshot, UnitId, AreaId)`.
+The declared maximum key width is 444 bytes. `SourceGroupKey` remains available as a source snapshot, but is no longer part of the index key. Migration 003 contains the corrected definition for fresh databases; databases where migration 003 was already applied must run manual migration 004, which checks for duplicate identities and replaces the index transactionally. Do not execute the workbook importer with `--apply` until migration 004 has been applied and verified on the target database.
