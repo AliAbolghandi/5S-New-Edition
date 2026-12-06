@@ -187,3 +187,12 @@ The following have not been verified and must not be described as secure:
 - This replaces the browser's direct public Google Sheets CSV reads for these two datasets in the assessment page only.
 - Assessment submission still targets the legacy Google Apps Script endpoint, which does not validate the SQL Server session. Therefore, this change does not establish authenticated write authorization and does not close SEC-001 through SEC-009.
 - The API/frontend source transition is committed, but the updated backend build and browser integration have not yet been verified after this change.
+
+
+## Visiting-area page session gate — limited frontend control (2026-12-06)
+
+- Restored the visiting-area page's use of the SQL-backed session client: it calls `GET /auth/me` and displays the page only for a valid session whose returned role code is `ADMIN`. Logout calls the server-side session-revocation endpoint.
+- Removed the page's reliance on editable localStorage identity and role values for its welcome label and access decision.
+- This is a frontend route/UI gate, not a substitute for backend authorization. The visit-schedule form still submits directly to the legacy Google Apps Script endpoint, which does not validate the SQL session or ADMIN role. Direct requests to that endpoint may bypass the page gate.
+- No existing security finding is closed. In particular, SEC-003, SEC-005, and SEC-007 remain OPEN until server-side authorization, origin controls, and request validation are implemented and verified for the write endpoint.
+- Verification is source-only: vendor path references and presence of the referenced files were checked in the repository. Browser/session-role tests and endpoint authorization tests have not been performed.
