@@ -250,3 +250,31 @@ The CLI is source-committed but **not yet locally installed, built, or executed*
 ### Verification
 
 The source has been committed directly to `main`. Authentication build, SQL migration execution, endpoint tests, browser cookie tests, CSRF testing, and production HTTPS/IIS verification have not been performed. Do not describe authentication as runtime-verified until these checks are completed.
+
+## 11. Workbook validation and first SQL implementation slice (2026-12-06)
+
+The user confirmed that 5S-Question.xlsx is the complete/latest source workbook and authorized it as the migration basis. A fresh inspection of the supplied workbook found:
+
+| Sheet | Data rows | Validation result |
+|---|---:|---|
+| question | 928 | 29 unit/area pairs; 32 unique questions per pair; S1–S5 weights total 20 in every category |
+| visiting area | 118 | 111 complete unit/area rows and 7 date-only rows; all 118 are retained by the importer |
+| grade | 6,080 | 190 groups, each with 32 unique question numbers; scores are in 0–5 |
+| sum_grade | 190 | All 190 summaries reconcile against detailed answers within 0.01 |
+
+One question set, میدا / آزمایشگاه متالورژی, has category counts S1=6, S2=6, S3=6, S4=6, S5=8 rather than the common distribution. Its 32-question count and every category's weight total of 20 are valid. The importer validates the confirmed totals and does not rewrite the distribution.
+
+Seven visit rows have start/end dates but no unit, area, administrator, or registration timestamp. The import model retains them with null unit/area; it does not infer that they are global schedules. The current read API excludes these unassigned rows from active area schedules, matching the prior frontend's effective behavior.
+
+Historical grade records are grouped by visit date, evaluation date, auditor name, unit, and area. Their question text and weights are stored on each answer as immutable snapshots. Historical auditor names remain plain-text snapshots; they are not mapped to AppUsers because legacy user import was canceled. The legacy sum_grade values are preserved on the assessment header for reconciliation.
+
+### Committed implementation
+
+- backend/sql/migrations/003_create_5s_domain_schema.sql: schema-only DDL for import batches, organizational units, areas, question-set versions, questions, visit schedules, assessments, and answer snapshots.
+- backend/nestjs/scripts/import_5s_workbook.py: opt-in importer using openpyxl and pyodbc. It validates source headers, counts, dates, score ranges, question-set structure, detail/summary key equality, and score reconciliation. Default is dry-run. --apply is required for writes, and the operator must type the target database name. Identical source files are detected by SHA-256 and not imported twice.
+- backend/nestjs/src/assessment-data/: authenticated read API. GET /assessment-data?date=YYYY/MM/DD returns the latest published question set for each area and schedules active on that Jalali date. The route is protected by SessionAuthGuard.
+- backend/nestjs/src/app.module.ts: registers the new module.
+
+### Not yet performed
+
+No migration 003 execution, workbook import, database write, NestJS build after this change, API runtime test, or frontend data-source switch has been performed. The frontend continues to use Google Sheets/Apps Script. The importer does not import users and does not disable or modify Google Apps Script. Proceed only after the user runs the dry-run and reviews its counts.
