@@ -1,6 +1,6 @@
 # 5S AI Project State
 
-**Last documentation update:** 2026-12-05  
+**Last documentation update:** 2026-12-06  
 **Repository:** `AliAbolghandi/5S-New-Edition`  
 **Reference implementation:** current repository source; documentation changes are not evidence of deployed behavior.
 
@@ -292,3 +292,16 @@ The user confirmed that 5S-Question.xlsx is the complete and latest source workb
 - Migration 003 is corrected for clean databases. New manual repair migration `backend/sql/migrations/004_fix_assessment_import_unique_index.sql` safely checks for duplicate assessment identities, then replaces the existing index inside a transaction. If duplicates exist, it throws before dropping the old index.
 - **Current local database status:** migration 003 created the schema and oversized index. Migration 004 has not yet been executed. No workbook rows have been imported; do not run the importer with `--apply` until migration 004 succeeds and its index is verified.
 - **Verification:** repository source review and the user's read-only object-existence diagnostic are complete. Migration 004 execution and post-repair index verification are pending.
+
+
+## 20. SQL Server workbook import committed (2026-12-06)
+
+This section supersedes the pending-import statements in sections 18 and 19.
+
+- The user confirmed that manual migration `004_fix_assessment_import_unique_index.sql` completed successfully against local `ws-abolghandii-01/db5S`.
+- The user verified that `UX_Assessments_ImportBatch_Group` exists, is unique (`is_unique = 1)), is enabled (`is_disabled = 0)), and has the expected filter: `SourceImportBatchId IS NOT NULL AND SourceGroupKey IS NOT NULL`.
+- The user then ran `backend/nestjs/scripts/import_5s_workbook.py` with `--apply`. The importer reported **`Import committed`** and returned ImportBatchId `65d6edf6-df5d-4ec0-b689-6dbbe504ccf0`.
+- The preceding validation output reported: 928 question rows across 29 question sets; 118 visit rows (7 without unit/area retained); 6,080 grade rows grouped into 190 assessments; 190 summary rows reconciled; all summary scores matched recalculation from details within 0.01.
+- **Verification boundary:** the successful commit is user-reported. The importer output supplied so far does not include post-import SQL row counts, so the persisted counts have not yet been independently reconciled by read-only SQL queries. Do not claim row-count verification until those queries are run.
+- The import does not import users from `5s-Users.xlsx`, does not disable Google Apps Script, and does not constitute application cutover. The frontend continues to use Google Sheets/Apps Script for assessment reads and writes until a separate, tested transition is approved.
+- **Next:** perform read-only SQL reconciliation for this ImportBatchId (question sets/questions, visit schedules, assessment headers, and answer details), then build and test the NestJS assessment-data API against the imported database. Only after API response validation should the frontend read path be changed.
