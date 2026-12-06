@@ -141,7 +141,9 @@ BEGIN
         CONSTRAINT CK_Assessments_Revision CHECK (RevisionNumber > 0)
     );
     CREATE UNIQUE INDEX UX_Assessments_ImportBatch_Group
-      ON dbo.Assessments(SourceImportBatchId, SourceGroupKey)
+      ON dbo.Assessments
+        (SourceImportBatchId, VisitDateJalali, EvaluationDateJalali,
+         AuditorNameSnapshot, UnitId, AreaId)
       WHERE SourceImportBatchId IS NOT NULL AND SourceGroupKey IS NOT NULL;
     CREATE INDEX IX_Assessments_Area_Dates
       ON dbo.Assessments(UnitId, AreaId, VisitDateJalali, EvaluationDateJalali);
