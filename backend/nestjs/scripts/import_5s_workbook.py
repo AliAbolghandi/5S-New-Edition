@@ -341,9 +341,6 @@ def main():
     parser = argparse.ArgumentParser(description="Import validated 5S workbook data into SQL Server.")
     parser.add_argument("--file", required=True, help="Path to 5S-Question.xlsx")
     parser.add_argument("--apply", action="store_true", help="Commit data to SQL Server; without this flag only validate.")
-    parser.add_argument("--server", default=os.getenv("DB_SERVER", "ws-abolghandii-01"))
-    parser.add_argument("--database", default=os.getenv("DB_DATABASE", "db5S"))
-    parser.add_argument("--driver", default=os.getenv("DB_ODBC_DRIVER", "ODBC Driver 17 for SQL Server"))
     args = parser.parse_args()
 
     path = Path(args.file).expanduser().resolve()
@@ -362,10 +359,11 @@ def main():
         print("DRY-RUN ONLY: no database connection or write was performed. Add --apply after migration 003 is executed.")
         return
 
-    confirm = input(f"Type {args.database} to confirm import target: ").strip()
-    if confirm != args.database:
+    expected_target = f"{LOCAL_SQL_SERVER}/{LOCAL_SQL_DATABASE}"
+    confirm = input(f"Type {expected_target} to confirm the local import target: ").strip()
+    if confirm != expected_target:
         raise SystemExit("Target confirmation did not match; no data was written.")
-    apply_import(path, data, args.server, args.database, args.driver)
+    apply_import(path, data, LOCAL_SQL_SERVER, LOCAL_SQL_DATABASE, LOCAL_ODBC_DRIVER)
 
 
 if __name__ == "__main__":
