@@ -9,7 +9,7 @@ export class AssessmentDataService {
   async getForDate(date: string) {
     const pool = this.database.getPool();
 
-    const [questionResult, visitResult] = await Promise.all([
+    const [questionResult, visitResult, latestScheduleResult] = await Promise.all([
       pool.request().query(`
         WITH PublishedQuestionSets AS
         (
@@ -52,9 +52,21 @@ export class AssessmentDataService {
             AND vs.EndDateJalali >= @AssessmentDate
           ORDER BY ou.UnitName, ea.AreaName, vs.StartDateJalali;
         `),
+      pool.request().query(`
+        SELECT TOP (1)
+          StartDateJalali AS startDate,
+          EndDateJalali AS endDate
+        FROM dbo.VisitSchedules
+        ORDER BY SourceRowNumber DESC, VisitScheduleId DESC;
+      `),
     ]);
 
+    const latestSchedule = latestScheduleResult.recordset[0];
+
     return {
+      schedule: latestSchedule
+        ? { startDate: latestSchedule.startDate, endDate: latestSchedule.endDate }
+        : null,
       questions: questionResult.recordset.map((row) => ({
         unit: row.unit,
         area: row.area,
