@@ -57,7 +57,7 @@ export class AssessmentDataService {
           StartDateJalali AS startDate,
           EndDateJalali AS endDate
         FROM dbo.VisitSchedules
-        ORDER BY SourceRowNumber DESC, VisitScheduleId DESC;
+        ORDER BY SourceRowNumber DESC;
       `),
     ]);
 
