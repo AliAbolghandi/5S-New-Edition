@@ -316,3 +316,13 @@ This section supersedes the pending-import statements in sections 18 and 19.
 - **Required local verification:** download the latest `main` ZIP and replace the local project files while preserving `.env`; run `npm.cmd run build` and `npm.cmd run start:dev`; hard-refresh the frontend and test the current date's factories/areas/questions and one non-submitted navigation flow. Do not submit a live assessment until the user explicitly approves a write-path test.
 - **Verification boundary:** repository source changes are committed. The earlier API test (928 questions/10 visits for 1405/08/14) predates the new `schedule` metadata property and does not verify the updated API build/runtime or the frontend integration. Browser integration is pending.
 - **Security boundary:** the read API is protected by the existing SQL session guard. The legacy Apps Script assessment-write endpoint still does not validate that SQL session; this transition does not complete server-side authorization or close any SEC-001–SEC-009 finding.
+
+
+## 22. Visiting-area page restored and updated (2026-12-06)
+
+- The user restored `frontend/visiting_area.html` to the `main` branch. Its source is now present at the path already referenced by the administration dashboard iframe.
+- Corrected the page's stale `./library/...` asset paths to the repository's actual local vendor locations under `frontend/assets/vendor/` for Yekan font CSS and JalaliDatePicker CSS/JavaScript. The referenced vendor files exist in the repository.
+- Added the existing `frontend/assets/js/auth.js` client and changed page initialization to call `AuthClient.me()`. The page is displayed only when the current session is valid and `roleCode === 'ADMIN'`; unauthenticated users are redirected to the login page, and authenticated non-ADMIN users are redirected to the assessment page. Logout now revokes the SQL-backed session through `AuthClient.logout()`.
+- Removed the page's use of localStorage for displayed identity and role checks. The user label is taken from the authenticated session response.
+- **Important security limitation:** the visit-schedule form still posts to the existing Google Apps Script endpoint using the hidden-form/iframe mechanism. That legacy endpoint does not validate the SQL Server session or ADMIN role. The browser-side page gate is not server-side authorization and can be bypassed; this change does not secure the write endpoint and does not close SEC-001–SEC-009.
+- **Verification:** GitHub source references and presence of all referenced local vendor files were checked. No browser runtime, datepicker interaction, iframe navigation, session-role test, or Apps Script submission was executed. Local browser verification remains required.
