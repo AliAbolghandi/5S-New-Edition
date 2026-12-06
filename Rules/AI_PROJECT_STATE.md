@@ -282,3 +282,13 @@ The user confirmed that 5S-Question.xlsx is the complete and latest source workb
 - SQL DDL execution, importer dry-run on the user's machine, SQL import, NestJS build after the new module, API response tests, and frontend cutover are not yet verified.
 - Next: user runs the importer in dry-run mode; inspect its output; then apply migration 003 and perform the approved import. After SQL row-count reconciliation and API tests, migrate the assessment page's question/schedule reads. Assessment writes, reports, and admin features remain later phases.
 - Google Apps Script and Google Sheets must remain enabled until an explicit cutover decision.
+
+
+## 19. Migration 003 execution and index-key correction (2026-12-06)
+
+- The user executed `backend/sql/migrations/003_create_5s_domain_schema.sql` manually against local `db5S`. SQL Server displayed the warning that `UX_Assessments_ImportBatch_Group` could exceed the 1,700-byte nonclustered-index key limit. A subsequent read-only diagnostic confirmed that `dbo.Assessments`, `dbo.AssessmentImportBatches`, and the named index all exist; therefore, the migration was not fully rolled back.
+- Root cause: the original unique index used `SourceImportBatchId` (16 bytes) and `SourceGroupKey NVARCHAR(1000)` (up to 2,000 bytes), for a maximum 2,016-byte key.
+- Correction: define the unique key using `SourceImportBatchId`, `VisitDateJalali`, `EvaluationDateJalali`, `AuditorNameSnapshot`, `UnitId`, and `AreaId`. These are the exact grouping dimensions used by the importer, and their declared maximum key size is 444 bytes, below SQL Server's 1,700-byte limit. `SourceGroupKey` remains stored as the original grouping snapshot.
+- Migration 003 is corrected for clean databases. New manual repair migration `backend/sql/migrations/004_fix_assessment_import_unique_index.sql` safely checks for duplicate assessment identities, then replaces the existing index inside a transaction. If duplicates exist, it throws before dropping the old index.
+- **Current local database status:** migration 003 created the schema and oversized index. Migration 004 has not yet been executed. No workbook rows have been imported; do not run the importer with `--apply` until migration 004 succeeds and its index is verified.
+- **Verification:** repository source review and the user's read-only object-existence diagnostic are complete. Migration 004 execution and post-repair index verification are pending.
