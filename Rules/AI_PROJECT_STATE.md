@@ -245,3 +245,40 @@ A one-time initial ADMIN bootstrap CLI has now been added under `backend/nestjs/
 
 
 - **2026-12-05 browser follow-up:** the user reported `Cannot read properties of undefined (reading 'login')` from the login page, indicating that the shared `AuthClient` object was unavailable at runtime. A defensive initialization fallback is being added to both page entry scripts so auth calls remain defined even if the separate `auth.js` asset is not loaded. This does not establish why the browser failed to load or execute that asset; browser verification is still required.
+
+## 18. SQL Server domain migration foundation — workbook import preparation (2026-12-06)
+
+This section supersedes earlier statements in this file that described authentication migration 002, authentication runtime tests, and frontend login integration as pending.
+
+### Confirmed current authentication and frontend state
+- The user confirmed that migration 002_create_app_sessions.sql was executed manually against local db5S.
+- The user tested the local auth endpoints: POST /auth/login returned HTTP 201, GET /auth/me returned HTTP 200 with the authenticated user, POST /auth/logout returned HTTP 201, and the next /auth/me returned HTTP 401.
+- The user confirmed that the frontend login now succeeds after a hard refresh and that the assessment page opens and loads its current question data.
+- The frontend still reads questions and visit schedules from Google Sheets and still submits assessments through Google Apps Script. Reports and administration also remain on the legacy source. No cutover has occurred.
+- The fallback AuthClient initialization was committed in frontend/assets/js/index.js and frontend/assets/js/5s_question.js at commit 8aaff0fabbb41e4c83059af3c545f2a5dba0bcb8.
+
+### Workbook inspection (2026-12-06)
+The user confirmed that 5S-Question.xlsx is the complete and latest source workbook to use as the migration basis. The workbook contains these sheets and data-row counts:
+- question: 928 rows, 29 unit/area pairs, 32 questions per pair.
+- visiting area: 118 rows; 111 have unit and area, while 7 contain only start/end dates. The seven incomplete rows must be retained as source records; their business meaning is not inferred.
+- grade: 6,080 answer rows grouped into 190 assessments of 32 unique question numbers each.
+- sum_grade: 190 summary rows.
+- Every question set has 32 unique questions and each S1–S5 category weight sum is 20. One question set (میدا / آزمایشگاه متالورژی) has a different category count distribution from the common pattern; it still has 32 questions and valid category weight totals. Do not normalize its distribution.
+- All 190 summary records reconcile with the detailed answers using weight × score ÷ 5, with tolerance 0.01; no mismatch was found.
+- Historical auditor names remain text snapshots. No records are imported from 5s-Users.xlsx; the user previously canceled that user import.
+
+### SQL migration source committed
+- backend/sql/migrations/003_create_5s_domain_schema.sql creates organizational units, evaluation areas, versioned question sets, questions, visit schedules, assessments, answer snapshots, and import-batch tracking. It is schema-only and has not been executed.
+- backend/nestjs/scripts/import_5s_workbook.py validates the workbook and imports it using Windows Integrated Authentication via ODBC Driver 17. Dry-run is the default; database writes require --apply and an explicit typed database-name confirmation. It is idempotent for an identical workbook SHA-256. It preserves all seven incomplete schedule rows and stores historical question text/weight snapshots with assessment answers.
+- The importer has not been run. No rows have been written to SQL Server by this migration work. The user must install openpyxl and pyodbc, run the dry-run, execute migration 003 manually in SSMS, then explicitly run the importer with --apply.
+
+### First authenticated read API source committed
+- GET /assessment-data?date=YYYY/MM/DD is registered in the NestJS application and protected by SessionAuthGuard.
+- It returns the latest published question set per area and visit schedules active on the supplied Jalali date.
+- This API has not been built or runtime-tested locally. The frontend has not yet been switched to it; the Google Sheets read path remains active until the SQL import and API tests are confirmed.
+
+### Current verification and next work
+- Workbook structural validation and score reconciliation were performed during source inspection.
+- SQL DDL execution, importer dry-run on the user's machine, SQL import, NestJS build after the new module, API response tests, and frontend cutover are not yet verified.
+- Next: user runs the importer in dry-run mode; inspect its output; then apply migration 003 and perform the approved import. After SQL row-count reconciliation and API tests, migrate the assessment page's question/schedule reads. Assessment writes, reports, and admin features remain later phases.
+- Google Apps Script and Google Sheets must remain enabled until an explicit cutover decision.
