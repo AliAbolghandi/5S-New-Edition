@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <!-- <link rel="stylesheet" href="https://cdn.fontcdn.ir/Font/Yekan/Yekan.css"> -->
-  <link rel="stylesheet" href="./library/font/yekan/yekan.css">
+  <link rel="stylesheet" href="./assets/vendor/font/yekan/yekan.css">
 
   <title>انتخاب نواحی بازدید - مجتمع فولاد روهینا</title>
   <style>
@@ -350,7 +350,7 @@
 
   <!-- JalaliDatePicker CSS -->
   <!-- <link rel="stylesheet" href="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css"> -->
-  <link rel="stylesheet" href="./library/jalalidatepicker/jalalidatepicker.min.css">
+  <link rel="stylesheet" href="./assets/vendor/jalalidatepicker/jalalidatepicker.min.css">
 
 </head>
 
@@ -449,7 +449,8 @@
 
   <!-- کتابخانه‌ها -->
   <!-- <script src="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js"></script> -->
-  <script src="./library/jalalidatepicker/jalalidatepicker.min.js"></script>
+  <script src="./assets/vendor/jalalidatepicker/jalalidatepicker.min.js"></script>
+  <script src="./assets/js/auth.js"></script>
 
 
   <script>
@@ -606,11 +607,11 @@
       });
     }
 
-    // دریافت نام کاربر
+    // نام کاربر از نشست معتبر SQL Server گرفته می‌شود؛ localStorage مرجع هویت نیست.
+    let authenticatedUser = null;
     function getUserLabel() {
-      const name = localStorage.getItem('name') || '';
-      const family = localStorage.getItem('family') || '';
-      return (name || family) ? (name + ' ' + family).trim() : 'کاربر ناشناس';
+      if (!authenticatedUser) return '';
+      return [authenticatedUser.firstName, authenticatedUser.lastName].filter(Boolean).join(' ').trim();
     }
 
     // تحلیل تاریخ از ورودی
@@ -793,10 +794,10 @@
       if (!(window.jalaliDatepicker && typeof jalaliDatepicker.startWatch === 'function')) {
         try {
           // await loadScript('https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js');
-          await loadScript('./library/jalalidatepicker/jalalidatepicker.min.js');
+          await loadScript('./assets/vendor/jalalidatepicker/jalalidatepicker.min.js');
         } catch (err) {
           console.error('خطا در بارگذاری کتابخانه تاریخ شمسی:', err);
-          showModal('لایبرری تقویم شمسی لود نشد. لطفاً اتصال اینترنت را بررسی کنید.');
+          showModal('فایل محلی تقویم شمسی بارگذاری نشد. مسیر فایل‌های assets/vendor را بررسی کنید.');
           return;
         }
       }
@@ -836,29 +837,46 @@
       }
     }
 
-    // آغاز به کار صفحه
-    document.addEventListener('DOMContentLoaded', () => {
-      // تنظیم اطلاعات کاربر
-      const name = localStorage.getItem('name') || 'کاربر';
-      const family = localStorage.getItem('family') || '';
-      document.querySelector('#dashboard .username').textContent = (name + ' ' + family + ' عزیز خوش آمدید').trim();
-      // document.querySelector('#dashboard .phone').textContent = 'لطفاً تاریخ‌ها را انتخاب و سپس نواحی را تیک بزنید.';
+    // آغاز به کار صفحه: فقط نشست معتبر ADMIN اجازه مشاهده و استفاده از این صفحه را دارد.
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const session = await window.AuthClient.me();
+        authenticatedUser = session.user;
 
-      // بارگذاری داده‌ها
-      loadData().then(() => {
-        initJalaliPickers();
-      }).catch(err => {
-        console.warn('خطا در بارگذاری اولیه:', err);
-        initJalaliPickers();
-      });
+        if (!authenticatedUser || authenticatedUser.roleCode !== 'ADMIN') {
+          window.top.location.replace('5s_question.html');
+          return;
+        }
 
-      // متصل کردن دکمه‌ها
-      document.getElementById('submitBtn').addEventListener('click', submitSelected);
+        document.getElementById('dashboard').style.display = 'flex';
+        const username = document.querySelector('#dashboard .username');
+        if (username) username.textContent = getUserLabel() + ' عزیز خوش آمدید';
 
-      // تنظیم آدرس Web App در فرم
-      document.getElementById('proxyForm').action = WEBAPP_URL;
+        const logoutLink = document.getElementById('logout');
+        if (logoutLink) {
+          logoutLink.addEventListener('click', async (event) => {
+            event.preventDefault();
+            logoutLink.style.pointerEvents = 'none';
+            try {
+              await window.AuthClient.logout();
+              window.top.location.replace('index.html');
+            } catch (error) {
+              logoutLink.style.pointerEvents = '';
+              showModal(error.message || 'خروج از حساب انجام نشد. دوباره تلاش کنید.');
+            }
+          });
+        }
 
-      console.log('صفحه با موفقیت بارگذاری شد. آماده دریافت ورودی...');
+        document.getElementById('submitBtn').addEventListener('click', submitSelected);
+        document.getElementById('proxyForm').action = WEBAPP_URL;
+
+        await loadData();
+        await initJalaliPickers();
+        console.log('نشست ADMIN تأیید شد؛ صفحه آماده استفاده است.');
+      } catch (error) {
+        console.error('احراز هویت صفحه برنامه بازدید ناموفق بود:', error);
+        window.top.location.replace('index.html');
+      }
     });
 
     // منوی همبرگری
@@ -889,27 +907,7 @@
       event.stopPropagation();
     });
 
-    document.addEventListener("DOMContentLoaded", () => {
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
 
-      document.querySelector("#dashboard .username").textContent =
-        name + " " + family + " عزیز خوش آمدید ";
-
-      // document.querySelector("#dashboard .phone").textContent =
-      //   "از این که در بالا بردن کیفیت عملکرد مجتمع فولاد روهینا مشارکت می‌کنید سپاسگزاریم";
-
-      const role = localStorage.getItem("access");
-      if (role && role.toUpperCase() === "ADMIN") {
-        const adminBtn = document.createElement("a");
-        adminBtn.href = "adminstration.html";
-        adminBtn.textContent = "داشبورد مدیریت";
-        adminBtn.id = "admin-panel-btn";
-
-        const logoutBtn = document.getElementById("logout");
-        sideMenu.insertBefore(adminBtn, logoutBtn);
-      }
-    });
 
 
   </script>
