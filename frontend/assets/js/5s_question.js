@@ -30,8 +30,7 @@ if (!window.AuthClient) {
 }
 
 // متغیرهای سراسری
-    const sheetUrlQuestion = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRLQOZ1BULWMd-hYLNbp27FLhXSqic2zBD9Vw7w29BzzoTrwJliUAoRmVVKBWTdQq846up09UdiYLyc/pub?gid=0&single=true&output=csv";
-    const sheetUrl_VisitingArea = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRLQOZ1BULWMd-hYLNbp27FLhXSqic2zBD9Vw7w29BzzoTrwJliUAoRmVVKBWTdQq846up09UdiYLyc/pub?gid=181820697&single=true&output=csv";
+    const ASSESSMENT_API_BASE_URL = "http://127.0.0.1:3000";
 
     let data = [];
     let selectedFactory = "";
@@ -93,102 +92,85 @@ if (!window.AuthClient) {
       try {
         document.getElementById("factoryLoading").style.display = "block";
 
-        // 1️⃣ خواندن آخرین ردیف پر از شیت admin برای تاریخ‌ها
-        const resAdmin = await fetch(sheetUrl_VisitingArea);
-        const textAdmin = await resAdmin.text();
-        const delimiterAdmin = textAdmin.includes(";") ? ";" : ",";
-        const rowsAdmin = textAdmin.trim().split("\n").filter(r => r.trim() !== "");
+        const today = new Date();
+        const jToday = toJalaali(today.getFullYear(), today.getMonth() + 1, today.getDate());
+        const todayNum = jToday.jy * 10000 + jToday.jm * 100 + jToday.jd;
+        const assessmentDate = `${jToday.jy}/${String(jToday.jm).padStart(2, "0")}/${String(jToday.jd).padStart(2, "0")}`;
 
-        // آخرین ردیف پر (به جز هدر)
-        const lastRow = rowsAdmin[rowsAdmin.length - 1].split(delimiterAdmin).map(c => c.trim());
+        // دریافت بانک سؤالات و برنامه بازدید از API احراز هویت‌شده SQL Server
+        const response = await fetch(
+          `${ASSESSMENT_API_BASE_URL}/assessment-data?date=${encodeURIComponent(assessmentDate)}`,
+          { credentials: "include" }
+        );
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.message || "دریافت اطلاعات ارزیابی از سرور ناموفق بود.");
+        }
 
-        // ستون A = تاریخ بازدید
-        TarikhBazdid = lastRow[0] || "";
-        // ستون B = تاریخ پایان ارزیابی
-        TrikhArzyabi = lastRow[1] || "";
+        if (!Array.isArray(result.questions) || !Array.isArray(result.visits)) {
+          throw new Error("ساختار اطلاعات دریافتی از سرور معتبر نیست.");
+        }
 
-        if (!TrikhArzyabi || !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(TrikhArzyabi)) {
-          showModal("تاریخ ارزیابی نامعتبراست. لطفا به مدیریت شبکه اطلاع دهید");
+        // تاریخ‌های بازدید/ارزیابی از آخرین ردیف ثبت‌شده در برنامه بازدید
+        TarikhBazdid = result.schedule?.startDate || "";
+        TrikhArzyabi = result.schedule?.endDate || "";
+
+        if (!TarikhBazdid || !TrikhArzyabi || !/^\\d{4}\\/\\d{2}\\/\\d{2}$/.test(TrikhArzyabi)) {
+          showModal("تاریخ ارزیابی معتبر نیست. لطفا به مدیریت شبکه اطلاع دهید.");
           document.getElementById("factoryLoading").style.display = "none";
           return;
         }
 
-        // نمایش تاریخ‌ها به فارسی
-        let formattedTrikhArzyabi = TrikhArzyabi;
-        const dateMatch = TrikhArzyabi.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
-        if (dateMatch) {
-          const year = dateMatch[1];
-          const month = dateMatch[2].padStart(2, "0");
-          const day = dateMatch[3].padStart(2, "0");
-          formattedTrikhArzyabi = `${year}/${month}/${day}`;
-        }
-
+        const formattedTrikhArzyabi = TrikhArzyabi;
         const TrikhArzyabiElement = document.getElementById("TrikhArzyabiEnd-date");
         if (TrikhArzyabiElement) {
           TrikhArzyabiElement.textContent = toPersianDigits(formattedTrikhArzyabi);
         }
 
-        // 2️⃣ خواندن کل شیت visiting area برای تعیین کارخانه‌ها و نواحی مجاز
-        const dataVisiting = rowsAdmin.slice(1); // حذف هدر
-        const today = new Date();
-        const jToday = toJalaali(today.getFullYear(), today.getMonth() + 1, today.getDate());
-        const todayNum = jToday.jy * 10000 + jToday.jm * 100 + jToday.jd;
         const TrikhArzyabiNum = dateToNumber(TrikhArzyabi);
-
-        // بررسی زمان ارزیابی
         if (todayNum > TrikhArzyabiNum) {
           showModal("زمان ارزیابی در تاریخ " + toPersianDigits(TrikhArzyabi) + " به پایان رسیده است");
           document.getElementById("factoryLoading").style.display = "none";
           return;
         }
 
-        // پاک کردن داده‌های قبلی
         allowedFactoriesAndAreas.factories.clear();
         allowedFactoriesAndAreas.areas.clear();
 
-        // پردازش داده‌های visiting area
-        dataVisiting.forEach(row => {
-          const cells = row.split(delimiterAdmin).map(cell => cell.trim());
-          if (cells.length >= 4) {
-            const startDateStr = cells[0]; // تاریخ شروع
-            const endDateStr = cells[1];   // تاریخ پایان
-            const factory = cells[2];      // کارخانه
-            const area = cells[3];         // ناحیه
+        // API فقط برنامه‌های فعال در تاریخ جاری را برمی‌گرداند.
+        result.visits.forEach(visit => {
+          const factory = visit.unit;
+          const area = visit.area;
+          if (!factory || !area) return;
 
-            // تبدیل تاریخ‌ها به عدد
-            const startNum = dateToNumber(startDateStr);
-            const endNum = dateToNumber(endDateStr);
-
-            // بررسی اینکه آیا امروز در بازه است
-            if (todayNum >= startNum && todayNum <= endNum) {
-              // افزودن کارخانه به لیست مجاز
-              allowedFactoriesAndAreas.factories.add(factory);
-
-              // افزودن ناحیه به کارخانه مربوطه
-              if (!allowedFactoriesAndAreas.areas.has(factory)) {
-                allowedFactoriesAndAreas.areas.set(factory, new Set());
-              }
-              allowedFactoriesAndAreas.areas.get(factory).add(area);
+          const startNum = dateToNumber(visit.startDate);
+          const endNum = dateToNumber(visit.endDate);
+          if (todayNum >= startNum && todayNum <= endNum) {
+            allowedFactoriesAndAreas.factories.add(factory);
+            if (!allowedFactoriesAndAreas.areas.has(factory)) {
+              allowedFactoriesAndAreas.areas.set(factory, new Set());
             }
+            allowedFactoriesAndAreas.areas.get(factory).add(area);
           }
         });
 
-        // 3️⃣ بارگیری داده‌های سوالات
-        const res = await fetch(sheetUrlQuestion);
-        const text = await res.text();
-        const delimiter = text.includes(";") ? ";" : ",";
-        const rows = text.split("\n").slice(1);
-        data = rows.map(r => r.split(delimiter).map(cell => cell.trim()));
+        // تبدیل پاسخ API به ساختار آرایه‌ای مورد استفاده توابع فعلی رندر
+        data = result.questions.map(question => [
+          question.unit,
+          question.area,
+          String(question.questionNo),
+          question.category,
+          question.question,
+          String(question.weight)
+        ]);
 
-        // 4️⃣ رندر کارخانه‌ها
         renderFactories();
-
         document.getElementById("factoryLoading").style.display = "none";
 
       } catch (err) {
         console.error("خطا در لود داده‌ها:", err);
         document.getElementById("factoryLoading").style.display = "none";
-        showModal("خطا در بارگذاری داده‌ها. لطفا اتصال اینترنت را بررسی کنید.");
+        showModal(err.message || "خطا در بارگذاری داده‌ها. لطفا اتصال به سرور را بررسی کنید.");
       }
     }
 
