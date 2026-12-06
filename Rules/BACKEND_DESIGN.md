@@ -1,7 +1,7 @@
 # 5S Backend Architecture Design
 
-**Status:** Architecture baseline — Node.js/NestJS and SQL Server selected; initial user schema reported executed; NestJS foundation committed to `main`; local SQL connectivity and health endpoint verified  
-**Date:** 2026-12-05  
+**Status:** Initial SQL domain schema and workbook import committed on local development database (user-reported); read-only row-count reconciliation and assessment API verification pending  
+**Date:** 2026-12-06  
 **Target database:** Microsoft SQL Server (user-confirmed)  
 **Repository development branch:** `main` (user instruction: all project changes are committed directly to `main`)
 
@@ -287,3 +287,14 @@ The initial migration 003 index attempted to enforce uniqueness on `(SourceImpor
 The corrected unique index uses the actual assessment grouping dimensions already used by the importer:
 `(SourceImportBatchId, VisitDateJalali, EvaluationDateJalali, AuditorNameSnapshot, UnitId, AreaId)`.
 The declared maximum key width is 444 bytes. `SourceGroupKey` remains available as a source snapshot, but is no longer part of the index key. Migration 003 contains the corrected definition for fresh databases; databases where migration 003 was already applied must run manual migration 004, which checks for duplicate identities and replaces the index transactionally. Do not execute the workbook importer with `--apply` until migration 004 has been applied and verified on the target database.
+
+
+## 14. SQL Server domain schema and workbook import execution (2026-12-06)
+
+- The user confirmed that migrations `003_create_5s_domain_schema.sql` and `004_fix_assessment_import_unique_index.sql` were executed manually against local `ws-abolghandii-01/db5S`.
+- The user verified the corrected filtered unique index `UX_Assessments_ImportBatch_Group`: unique and enabled, filtered to rows where `SourceImportBatchId` and `SourceGroupKey` are non-null.
+- The user ran the workbook importer with `--apply`; it reported `Import committed` with ImportBatchId `65d6edf6-df5d-4ec0-b689-6dbbe504ccf0`.
+- Workbook validation before commit reported 928 question rows across 29 sets, 118 visit rows (including 7 incomplete rows retained), 6,080 answer rows across 190 assessments, and 190 reconciled summary rows. The score reconciliation tolerance was 0.01.
+- These are user-reported execution results. No post-import SQL count query or independent database inspection has yet been supplied. Persisted row counts and batch-level completeness remain to be verified.
+- User import from `5s-Users.xlsx` remains canceled. Google Apps Script/Google Sheets remains active; no cutover or production deployment has occurred.
+- Next: verify persisted rows by ImportBatchId using read-only SQL, then build/test the authenticated `GET /assessment-data?date=YYYY/MM/DD` API against the imported data. Frontend data-source changes remain blocked until API results are verified.
