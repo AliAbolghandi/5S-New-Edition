@@ -43,6 +43,9 @@ REQUIRED_HEADERS = {
 }
 CATEGORIES = ("S1", "S2", "S3", "S4", "S5")
 JALALI_RE = re.compile(r"^\d{4}/\d{2}/\d{2}$")
+LOCAL_SQL_SERVER = "ws-abolghandii-01"
+LOCAL_SQL_DATABASE = "db5S"
+LOCAL_ODBC_DRIVER = "ODBC Driver 17 for SQL Server"
 
 
 def clean_text(value, field, required=False):
