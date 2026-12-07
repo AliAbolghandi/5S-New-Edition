@@ -48,10 +48,11 @@ IF EXISTS
 )
   ALTER TABLE dbo.VisitSchedules ALTER COLUMN SourceImportBatchId UNIQUEIDENTIFIER NULL;
 
--- One parent group for each exact legacy date pair. No text/name matching is used.
+-- One parent group for each exact legacy date pair. The inner query already
+-- aggregates each date pair; the outer query must not aggregate it again.
 INSERT INTO dbo.VisitScheduleGroups (StartDateJalali, EndDateJalali, AdminNameSnapshot, CreatedAtUtc)
 SELECT grouped.StartDateJalali, grouped.EndDateJalali,
-       MAX(grouped.AdminNameSnapshot), MIN(grouped.CreatedAtUtc)
+       grouped.AdminNameSnapshot, grouped.CreatedAtUtc
 FROM
 (
   SELECT StartDateJalali, EndDateJalali,
