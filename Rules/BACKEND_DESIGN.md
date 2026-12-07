@@ -307,3 +307,8 @@ The declared maximum key width is 444 bytes. `SourceGroupKey` remains available 
 - Updating a username or profile attribute must not require migrating, relinking, or rewriting the user's historical records; the stable ID preserves those relationships.
 - Enforce relationships with SQL Server foreign keys and suitable indexes. Do not rely on application-side text matching as a substitute for relational constraints.
 - For legacy records where the owning entity cannot be established reliably, keep the foreign key nullable/unmapped until an explicit, verified mapping is supplied. Never manufacture an ID or infer a mapping from a potentially mutable text value.
+
+
+## Assessment submission date — authoritative timezone
+
+The backend, not the browser, owns the evaluation timestamp/date. For every initial assessment submission and every correction revision, NestJS must obtain the current instant and derive `EvaluationDateJalali` using the Persian calendar and the IANA timezone `Asia/Tehran`. Store the resulting Jalali date in `YYYY/MM/DD` with ASCII digits. Do not trust a client-provided evaluation date or rely on the operating-system timezone of either the API host or SQL Server. Recompute the date for each revision. This field is distinct from `VisitDateJalali`, which is the start date of the applicable visit-schedule window and participates in the logical assessment identity. Include automated tests for Tehran midnight and Jalali calendar boundaries.
