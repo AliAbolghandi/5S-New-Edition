@@ -135,3 +135,12 @@ If a check could not be run, mark it **Not tested** and state what is needed. Ne
 4. Changing a username, phone number, name, or other editable attribute must not require transferring or rewriting related records. Existing foreign-key relationships must remain valid.
 5. Enforce referential integrity with SQL Server constraints and appropriate indexes. Do not infer identity by matching text fields.
 6. Legacy records without a reliable entity ID must remain explicitly unmapped/null until a verified mapping is provided; never guess or fabricate IDs.
+
+
+## 10. Assessment date and Iran timezone
+
+- The assessment/evaluation date (`EvaluationDateJalali`) must be generated exclusively by the NestJS backend at the time of each successful submission or correction.
+- The authoritative timezone is the IANA timezone `Asia/Tehran`. Never derive this date from the browser clock, a client-supplied timestamp, the SQL Server host's local timezone, or the backend host's local timezone.
+- Convert the current instant to the Persian/Jalali calendar in `Asia/Tehran`, and persist the date in the established `YYYY/MM/DD` format using ASCII digits.
+- Recalculate the evaluation date for every new revision. The visit date (`VisitDateJalali`) remains a separate business key and must not be replaced by the evaluation date.
+- Use a timezone-aware implementation and test instants around midnight in Tehran, including year/month boundaries. Do not mark the behavior verified until those tests have run.
