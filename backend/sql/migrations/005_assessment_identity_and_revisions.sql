@@ -44,24 +44,24 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_AssessmentAnswers
     FOREIGN KEY (QuestionId) REFERENCES dbo.Questions(QuestionId);
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Assessments') AND name = 'IX_Assessments_NewLogicalIdentity')
-  CREATE INDEX IX_Assessments_NewLogicalIdentity
+  EXEC sys.sp_executesql N'CREATE INDEX IX_Assessments_NewLogicalIdentity
     ON dbo.Assessments(EvaluatorUserId, UnitId, AreaId, VisitDateJalali, RevisionNumber)
     INCLUDE (AssessmentId, AssessmentRootId)
-    WHERE EvaluatorUserId IS NOT NULL AND IsLegacyImported = 0;
+    WHERE EvaluatorUserId IS NOT NULL AND IsLegacyImported = 0;';
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Assessments') AND name = 'UX_Assessments_NewLogicalRoot')
-  CREATE UNIQUE INDEX UX_Assessments_NewLogicalRoot
+  EXEC sys.sp_executesql N'CREATE UNIQUE INDEX UX_Assessments_NewLogicalRoot
     ON dbo.Assessments(EvaluatorUserId, UnitId, AreaId, VisitDateJalali)
-    WHERE EvaluatorUserId IS NOT NULL AND IsLegacyImported = 0 AND RevisionNumber = 1;
+    WHERE EvaluatorUserId IS NOT NULL AND IsLegacyImported = 0 AND RevisionNumber = 1;';
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Assessments') AND name = 'UX_Assessments_Root_Revision')
-  CREATE UNIQUE INDEX UX_Assessments_Root_Revision
+  EXEC sys.sp_executesql N'CREATE UNIQUE INDEX UX_Assessments_Root_Revision
     ON dbo.Assessments(AssessmentRootId, RevisionNumber)
-    WHERE AssessmentRootId IS NOT NULL;
+    WHERE AssessmentRootId IS NOT NULL;';
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.AssessmentAnswers') AND name = 'IX_AssessmentAnswers_QuestionId')
-  CREATE INDEX IX_AssessmentAnswers_QuestionId
+  EXEC sys.sp_executesql N'CREATE INDEX IX_AssessmentAnswers_QuestionId
     ON dbo.AssessmentAnswers(QuestionId)
-    WHERE QuestionId IS NOT NULL;
+    WHERE QuestionId IS NOT NULL;';
 
 COMMIT TRANSACTION;
