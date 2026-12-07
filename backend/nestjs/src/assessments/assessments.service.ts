@@ -116,8 +116,9 @@ export class AssessmentsService {
         `);
 
       let rootId: string;
-      let previousAssessmentId: string | null = null;
-      let revisionNumber = 1;
+      let assessmentId: string;
+      let replacedExisting = false;
+
       if (rootResult.recordset.length === 0) {
         const insertedRoot = await new sql.Request(transaction)
           .input('VisitDate', sql.Char(10), schedule.StartDateJalali)
@@ -144,27 +145,50 @@ export class AssessmentsService {
                @EvaluatorUserId, @UnitId, @AreaId, @QuestionSetId, 1,
                @S1, @S2, @S3, @S4, @S5, @Total);
           `);
-        rootId = String(insertedRoot.recordset[0].AssessmentId);
+        assessmentId = String(insertedRoot.recordset[0].AssessmentId);
+        rootId = assessmentId;
         await new sql.Request(transaction)
-          .input('AssessmentId', sql.BigInt, rootId)
+          .input('AssessmentId', sql.BigInt, assessmentId)
           .query('UPDATE dbo.Assessments SET AssessmentRootId = @AssessmentId WHERE AssessmentId = @AssessmentId;');
       } else {
         const root = rootResult.recordset[0];
+        assessmentId = String(root.AssessmentId);
         rootId = String(root.AssessmentRootId || root.AssessmentId);
-        const latestResult = await new sql.Request(transaction)
+        if (rootId !== assessmentId) {
+          throw new ConflictException('شناسه ریشه ارزیابی با ساختار مورد انتظار مطابقت ندارد.');
+        }
+
+        // Replace the existing logical assessment; do not retain previous scores or answers.
+        const childAssessments = await new sql.Request(transaction)
           .input('AssessmentRootId', sql.BigInt, rootId)
           .query(`
-            SELECT TOP (1) AssessmentId, RevisionNumber
+            SELECT AssessmentId
             FROM dbo.Assessments WITH (UPDLOCK, HOLDLOCK)
             WHERE AssessmentRootId = @AssessmentRootId
+              AND AssessmentId <> @AssessmentRootId
             ORDER BY RevisionNumber DESC;
           `);
-        const latest = latestResult.recordset[0];
-        if (!latest) throw new ConflictException('زنجیره نسخه‌های ارزیابی معتبر نیست.');
-        previousAssessmentId = String(latest.AssessmentId);
-        revisionNumber = Number(latest.RevisionNumber) + 1;
 
-        const insertedRevision = await new sql.Request(transaction)
+        await new sql.Request(transaction)
+          .input('AssessmentRootId', sql.BigInt, rootId)
+          .query(`
+            DELETE answer
+            FROM dbo.AssessmentAnswers answer
+            INNER JOIN dbo.Assessments assessment
+              ON assessment.AssessmentId = answer.AssessmentId
+            WHERE assessment.AssessmentRootId = @AssessmentRootId
+               OR assessment.AssessmentId = @AssessmentRootId;
+          `);
+
+        // Delete newest descendants first to satisfy the self-referencing Corrects FK.
+        for (const child of childAssessments.recordset) {
+          await new sql.Request(transaction)
+            .input('AssessmentId', sql.BigInt, child.AssessmentId)
+            .query('DELETE FROM dbo.Assessments WHERE AssessmentId = @AssessmentId;');
+        }
+
+        await new sql.Request(transaction)
+          .input('AssessmentId', sql.BigInt, assessmentId)
           .input('VisitDate', sql.Char(10), schedule.StartDateJalali)
           .input('EvaluationDate', sql.Char(10), evaluationDate)
           .input('AuditorName', sql.NVarChar(200), `${user.firstName} ${user.lastName}`.trim())
@@ -172,9 +196,6 @@ export class AssessmentsService {
           .input('UnitId', sql.Int, input.unitId)
           .input('AreaId', sql.Int, input.areaId)
           .input('QuestionSetId', sql.BigInt, schedule.QuestionSetId)
-          .input('RevisionNumber', sql.Int, revisionNumber)
-          .input('CorrectsAssessmentId', sql.BigInt, previousAssessmentId)
-          .input('AssessmentRootId', sql.BigInt, rootId)
           .input('S1', sql.Decimal(9, 3), score('S1'))
           .input('S2', sql.Decimal(9, 3), score('S2'))
           .input('S3', sql.Decimal(9, 3), score('S3'))
@@ -182,26 +203,28 @@ export class AssessmentsService {
           .input('S5', sql.Decimal(9, 3), score('S5'))
           .input('Total', sql.Decimal(9, 3), totalScore)
           .query(`
-            INSERT INTO dbo.Assessments
-              (VisitDateJalali, EvaluationDateJalali, AuditorNameSnapshot,
-               EvaluatorUserId, UnitId, AreaId, QuestionSetId, RevisionNumber,
-               CorrectsAssessmentId, AssessmentRootId,
-               S1Score, S2Score, S3Score, S4Score, S5Score, TotalScore)
-            OUTPUT INSERTED.AssessmentId
-            VALUES
-              (@VisitDate, @EvaluationDate, @AuditorName,
-               @EvaluatorUserId, @UnitId, @AreaId, @QuestionSetId, @RevisionNumber,
-               @CorrectsAssessmentId, @AssessmentRootId,
-               @S1, @S2, @S3, @S4, @S5, @Total);
+            UPDATE dbo.Assessments
+            SET VisitDateJalali = @VisitDate,
+                EvaluationDateJalali = @EvaluationDate,
+                AuditorNameSnapshot = @AuditorName,
+                EvaluatorUserId = @EvaluatorUserId,
+                UnitId = @UnitId,
+                AreaId = @AreaId,
+                QuestionSetId = @QuestionSetId,
+                AssessmentRootId = AssessmentId,
+                RevisionNumber = 1,
+                CorrectsAssessmentId = NULL,
+                S1Score = @S1,
+                S2Score = @S2,
+                S3Score = @S3,
+                S4Score = @S4,
+                S5Score = @S5,
+                TotalScore = @Total
+            WHERE AssessmentId = @AssessmentId;
           `);
-        void insertedRevision;
-      }
 
-      const assessmentIdResult = await new sql.Request(transaction)
-        .input('AssessmentRootId', sql.BigInt, rootId)
-        .input('RevisionNumber', sql.Int, revisionNumber)
-        .query('SELECT AssessmentId FROM dbo.Assessments WHERE AssessmentRootId = @AssessmentRootId AND RevisionNumber = @RevisionNumber;');
-      const assessmentId = String(assessmentIdResult.recordset[0].AssessmentId);
+        replacedExisting = true;
+      }
 
       for (const answer of answers) {
         await new sql.Request(transaction)
@@ -227,8 +250,7 @@ export class AssessmentsService {
       return {
         success: true,
         assessmentId,
-        revisionNumber,
-        correctedAssessmentId: previousAssessmentId,
+        replacedExisting,
         visitDateJalali: schedule.StartDateJalali,
         evaluationDateJalali: evaluationDate,
         scores: { S1: score('S1'), S2: score('S2'), S3: score('S3'), S4: score('S4'), S5: score('S5'), total: totalScore },
