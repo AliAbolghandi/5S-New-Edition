@@ -312,3 +312,14 @@ The declared maximum key width is 444 bytes. `SourceGroupKey` remains available 
 ## Assessment submission date — authoritative timezone
 
 The backend, not the browser, owns the evaluation timestamp/date. For every initial assessment submission and every correction revision, NestJS must obtain the current instant and derive `EvaluationDateJalali` using the Persian calendar and the IANA timezone `Asia/Tehran`. Store the resulting Jalali date in `YYYY/MM/DD` with ASCII digits. Do not trust a client-provided evaluation date or rely on the operating-system timezone of either the API host or SQL Server. Recompute the date for each revision. This field is distinct from `VisitDateJalali`, which is the start date of the applicable visit-schedule window and participates in the logical assessment identity. Include automated tests for Tehran midnight and Jalali calendar boundaries.
+
+
+## Assessment submission API — initial source implementation (2026-12-07)
+
+- `GET /assessment-data` is session-protected and derives the current Jalali date on the server in `Asia/Tehran`. It returns stable UnitId, AreaId, QuestionSetId, QuestionId and VisitScheduleId values with the display labels.
+- `POST /assessments` is session-protected. Request contract: `{ unitId, areaId, answers: [{ questionId, score, comment }] }`. The request intentionally contains no evaluator ID, visit date, or evaluation date; the server derives these from the authenticated user, the active schedule, and the Tehran clock.
+- The active visit schedule is resolved by UnitId/AreaId and the current Tehran Jalali date. Its StartDateJalali is the logical visit-date key.
+- The service validates the published 32-question set and each category's weight sum (20), calculates S1–S5 and total scores server-side, and persists the header plus answer snapshots in one SERIALIZABLE transaction.
+- Revision root identity: EvaluatorUserId + UnitId + AreaId + VisitDateJalali. First submission creates revision 1; each subsequent submission for that root creates the next revision, links CorrectsAssessmentId to the immediately preceding revision, and retains all earlier answer rows. A different schedule start date creates another root.
+- Manual migration 005 is required before running the new API against the database. It leaves EvaluatorUserId nullable for historical imported assessments and does not infer owners from AuditorNameSnapshot.
+- **Implementation caveat:** the source implementation is not yet locally built or integration-tested. Confirm the migration, SQL locking/index behavior, API payload and timezone boundaries before any live submission. The frontend source no longer sends assessment answers to Apps Script, but visit-schedule administration and reporting remain on legacy workflows.
