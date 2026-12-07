@@ -208,3 +208,13 @@ The following have not been verified and must not be described as secure:
 - **Verification boundary:** source changes only. Migration 005 has not been executed; NestJS build/runtime, API validation, unauthorized requests, concurrent duplicate submissions, rollback behavior, timezone boundary tests, and browser submission have not been tested. Therefore no SEC finding is marked VERIFIED FIXED. SEC-007 remains OPEN pending runtime/security verification, and other findings remain open.
 
 - A shared `Asia/Tehran` Jalali date utility and automated boundary test source were added. The test command is `npm run test:assessment-date`; it has not yet been executed. A local Node Intl smoke check confirmed the expected Tehran-midnight conversion, but this is not a substitute for running the committed test file under the project's toolchain.
+
+
+## Visit schedule API — source implementation added (2026-12-07)
+
+- Added server-side session authentication and explicit ADMIN role enforcement for all visit-schedule API routes; frontend visibility checks are not the authorization boundary.
+- Added DTO validation for Jalali date shape, required area arrays, nested integer IDs, duplicate area rejection, and server-side UnitId/AreaId relationship validation against SQL Server.
+- Schedule writes use parameterized SQL, SERIALIZABLE transactions, a transaction-owned exclusive application lock, and a global inclusive date-overlap check to serialize concurrent writes.
+- Added an audit record for schedule creation and edits. Removed the visiting-area page's Google Apps Script hidden-form write path and Google Sheets CSV read path; it now uses the authenticated NestJS API.
+- Legacy assessments remain unmapped (nullable FK) rather than being joined by mutable names or guessed dates. New assessment submissions persist VisitScheduleId by FK.
+- **Verification boundary:** source-only. Migration 006 has not been executed; no NestJS build, API authorization test, SQL overlap/concurrency test, browser test, or penetration test has been run. SEC-001 through SEC-009 remain OPEN; no finding is marked VERIFIED FIXED.

@@ -34,6 +34,7 @@ export class AssessmentsService {
             qs.QuestionSetId, ou.UnitName, ea.AreaName,
             (SELECT COUNT(*) FROM dbo.Questions q WHERE q.QuestionSetId = qs.QuestionSetId) AS QuestionCount
           FROM dbo.VisitSchedules vs WITH (UPDLOCK, HOLDLOCK)
+          INNER JOIN dbo.VisitScheduleGroups vg ON vg.VisitGroupId = vs.VisitGroupId AND vg.IsActive = 1
           INNER JOIN dbo.OrgUnits ou ON ou.UnitId = vs.UnitId
           INNER JOIN dbo.EvaluationAreas ea ON ea.AreaId = vs.AreaId AND ea.UnitId = vs.UnitId
           CROSS APPLY
@@ -43,7 +44,7 @@ export class AssessmentsService {
             WHERE qset.AreaId = ea.AreaId AND qset.StatusCode = 'PUBLISHED'
             ORDER BY qset.VersionNumber DESC
           ) qs
-          WHERE vs.UnitId = @UnitId AND vs.AreaId = @AreaId
+          WHERE vs.IsActive = 1 AND vs.UnitId = @UnitId AND vs.AreaId = @AreaId
             AND vs.StartDateJalali <= @EvaluationDate
             AND vs.EndDateJalali >= @EvaluationDate;
         `);
@@ -128,6 +129,7 @@ export class AssessmentsService {
           .input('UnitId', sql.Int, input.unitId)
           .input('AreaId', sql.Int, input.areaId)
           .input('QuestionSetId', sql.BigInt, schedule.QuestionSetId)
+          .input('VisitScheduleId', sql.BigInt, schedule.VisitScheduleId)
           .input('S1', sql.Decimal(9, 3), score('S1'))
           .input('S2', sql.Decimal(9, 3), score('S2'))
           .input('S3', sql.Decimal(9, 3), score('S3'))
@@ -137,12 +139,12 @@ export class AssessmentsService {
           .query(`
             INSERT INTO dbo.Assessments
               (VisitDateJalali, EvaluationDateJalali, AuditorNameSnapshot,
-               EvaluatorUserId, UnitId, AreaId, QuestionSetId, RevisionNumber,
+               EvaluatorUserId, UnitId, AreaId, QuestionSetId, VisitScheduleId, RevisionNumber,
                S1Score, S2Score, S3Score, S4Score, S5Score, TotalScore)
             OUTPUT INSERTED.AssessmentId
             VALUES
               (@VisitDate, @EvaluationDate, @AuditorName,
-               @EvaluatorUserId, @UnitId, @AreaId, @QuestionSetId, 1,
+               @EvaluatorUserId, @UnitId, @AreaId, @QuestionSetId, @VisitScheduleId, 1,
                @S1, @S2, @S3, @S4, @S5, @Total);
           `);
         assessmentId = String(insertedRoot.recordset[0].AssessmentId);
@@ -196,6 +198,7 @@ export class AssessmentsService {
           .input('UnitId', sql.Int, input.unitId)
           .input('AreaId', sql.Int, input.areaId)
           .input('QuestionSetId', sql.BigInt, schedule.QuestionSetId)
+          .input('VisitScheduleId', sql.BigInt, schedule.VisitScheduleId)
           .input('S1', sql.Decimal(9, 3), score('S1'))
           .input('S2', sql.Decimal(9, 3), score('S2'))
           .input('S3', sql.Decimal(9, 3), score('S3'))
@@ -211,6 +214,7 @@ export class AssessmentsService {
                 UnitId = @UnitId,
                 AreaId = @AreaId,
                 QuestionSetId = @QuestionSetId,
+                VisitScheduleId = @VisitScheduleId,
                 AssessmentRootId = AssessmentId,
                 RevisionNumber = 1,
                 CorrectsAssessmentId = NULL,

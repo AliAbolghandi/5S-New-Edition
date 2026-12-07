@@ -38,9 +38,10 @@ export class AssessmentDataService {
           vs.EndDateJalali AS endDate, ou.UnitId AS unitId, ea.AreaId AS areaId,
           ou.UnitName AS unit, ea.AreaName AS area
         FROM dbo.VisitSchedules vs
+        INNER JOIN dbo.VisitScheduleGroups vg ON vg.VisitGroupId = vs.VisitGroupId AND vg.IsActive = 1
         INNER JOIN dbo.OrgUnits ou ON ou.UnitId = vs.UnitId
         INNER JOIN dbo.EvaluationAreas ea ON ea.AreaId = vs.AreaId AND ea.UnitId = vs.UnitId
-        WHERE vs.UnitId IS NOT NULL AND vs.AreaId IS NOT NULL
+        WHERE vs.IsActive = 1 AND vs.UnitId IS NOT NULL AND vs.AreaId IS NOT NULL
           AND vs.StartDateJalali <= @Today AND vs.EndDateJalali >= @Today
         ORDER BY ou.UnitName, ea.AreaName, vs.StartDateJalali;
       `),

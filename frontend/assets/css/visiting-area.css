@@ -1,0 +1,37 @@
+.schedule-panel {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 8px 0 22px;
+  box-shadow: var(--box-shadow);
+}
+.schedule-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.schedule-panel-heading h3,
+.form-heading { color: var(--dark); text-align: center; margin: 10px 0; }
+.schedule-list { display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+.schedule-card {
+  width: 100%;
+  border: 1px solid #dce2f0;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  text-align: right;
+  font: inherit;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.schedule-card:hover, .schedule-card.active {
+  border-color: var(--primary);
+  background: #f0f3ff;
+}
+.schedule-card strong { display: block; color: var(--dark); margin-bottom: 5px; }
+.schedule-card span { display: block; color: var(--gray); font-size: 13px; }
+.schedule-empty { padding: 14px; text-align: center; color: var(--gray); }
+.factory-item { font-family: inherit; border: 0; }
+.secondary-btn { background: var(--gray); }

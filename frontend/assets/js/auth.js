@@ -10,6 +10,7 @@ async function request(path,options={}){
 window.AuthClient=Object.freeze({
  login:(phoneNumber,password)=>request("/auth/login",{method:"POST",body:JSON.stringify({phoneNumber,password})}),
  me:()=>request("/auth/me",{method:"GET"}),
- logout:()=>request("/auth/logout",{method:"POST"})
+ logout:()=>request("/auth/logout",{method:"POST"}),
+ request:(path,options={})=>request(path,options)
 });
 })();

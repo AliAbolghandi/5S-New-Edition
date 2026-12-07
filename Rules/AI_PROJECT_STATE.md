@@ -395,3 +395,16 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - The cleanup script scopes deletion to the exact fixture batch/question sets and test users; it rolls back if assessment records outside the fixture are found.
 - **Not executed:** the user must review the SQL, generate a temporary local Argon2id hash, execute the setup script manually, and share the output. Then test same-key replacement and different evaluator/unit/area/visit-date identities through the NestJS API. Finally run the cleanup script.
 - **Local verification reported by user:** `npm.cmd run build` succeeded and `npm.cmd run test:assessment-date` passed 2/2 tests after the latest service/frontend changes. No API/SQL integration or browser test has yet been reported.
+
+
+## Visit schedule SQL migration — source implementation added (2026-12-07)
+
+- Added manual migration 006 to group existing visit rows by exact Jalali start/end date pair, preserve child VisitScheduleId values, add soft-active state, create an audit table, and add nullable Assessments.VisitScheduleId with a foreign key.
+- Legacy assessments are deliberately left unmapped (VisitScheduleId NULL); no text/date-based assessment-to-schedule inference is performed.
+- Added authenticated ADMIN-only NestJS endpoints for schedule catalog, listing, creation, and editing. Create and date-changing edits use SERIALIZABLE transactions plus a transaction-owned SQL application lock and a global inclusive overlap check.
+- Exact legacy date pairs form one editable group. Existing overlapping legacy groups remain in the list. An edit that changes a group's date range is rejected if it overlaps any other active group. An area-only edit leaves the existing legacy date conflict unchanged and does not create a new date interval.
+- Schedule child rows are soft-deactivated when removed; existing child IDs are retained. New rows use database IDs and nullable import metadata.
+- The visiting-area page source now reads and writes through NestJS rather than Google Sheets CSV / Apps Script. Existing Apps Script source and deployments have not been disabled.
+- Assessment data reads now filter inactive schedules. New assessment writes store the selected VisitScheduleId FK; editing a schedule does not update assessment date snapshots, assessment headers, or answer snapshots.
+- Workbook inspection: 118 visiting-area rows collapse to 24 exact start/end date groups. The workbook contains legacy overlaps, including 1405/02/08–1405/06/01 overlapping 1405/02/22–1405/03/01, and 1405/07/22–1405/07/27 overlapping 1405/07/25–1405/07/27. Existing overlaps are retained and are not automatically repaired.
+- **Not tested:** migration execution, SQL schema compatibility on db5S, NestJS compilation/runtime, API integration, concurrent write behavior, browser behavior, and end-to-end schedule/assessment history. The user must review and manually execute migration 006 before testing the new endpoints. No Google Apps Script deployment was changed.
