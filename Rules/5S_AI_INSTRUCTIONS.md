@@ -144,3 +144,19 @@ If a check could not be run, mark it **Not tested** and state what is needed. Ne
 - Convert the current instant to the Persian/Jalali calendar in `Asia/Tehran`, and persist the date in the established `YYYY/MM/DD` format using ASCII digits.
 - Recalculate the evaluation date for every new revision. The visit date (`VisitDateJalali`) remains a separate business key and must not be replaced by the evaluation date.
 - Use a timezone-aware implementation and test instants around midnight in Tehran, including year/month boundaries. Do not mark the behavior verified until those tests have run.
+
+
+## Assessment resubmission and replacement rule (user-confirmed 2026-12-07)
+
+The only logical identity for an authenticated assessment is the combination of:
+
+`EvaluatorUserId + UnitId + AreaId + VisitDateJalali`
+
+Here `VisitDateJalali` is the active visit schedule's `StartDateJalali`, not the current evaluation date.
+
+- If all four values match an existing non-legacy assessment, replace that assessment in place: remove its old `AssessmentAnswers`, remove any obsolete correction descendants if present, update the existing assessment header and calculated S1–S5/total scores, then insert the newly validated answers.
+- Do not retain old answers, old scores, or revision history for a repeated submission with the same four-part identity.
+- If any one of the four values differs, create a separate assessment.
+- Perform replacement and insertion in one SERIALIZABLE transaction. A failed operation must roll back completely so the prior valid assessment remains intact.
+- Never use a real operational assessment as a test fixture. If no isolated test user/schedule/database is available, mark SQL integration testing as blocked and ask for an authorized safe test fixture.
+- Do not describe replacement as a correction revision, and do not display a revision number in the assessment UI.
