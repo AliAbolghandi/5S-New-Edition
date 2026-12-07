@@ -298,3 +298,12 @@ The declared maximum key width is 444 bytes. `SourceGroupKey` remains available 
 - These are user-reported execution results. No post-import SQL count query or independent database inspection has yet been supplied. Persisted row counts and batch-level completeness remain to be verified.
 - User import from `5s-Users.xlsx` remains canceled. Google Apps Script/Google Sheets remains active; no cutover or production deployment has occurred.
 - Next: verify persisted rows by ImportBatchId using read-only SQL, then build/test the authenticated `GET /assessment-data?date=YYYY/MM/DD` API against the imported data. Frontend data-source changes remain blocked until API results are verified.
+
+## 14. Stable identifiers and relational integrity
+
+- Every entity table must have a stable, unique primary-key ID.
+- All inter-table relationships must be based on primary-key/foreign-key IDs, never on mutable attributes such as username, mobile number, person's name, unit/area title, or other display text.
+- New assessment records must reference the authenticated account through its immutable database user ID. Username and name snapshots are descriptive/audit fields only and must not be used to identify the evaluator or join records.
+- Updating a username or profile attribute must not require migrating, relinking, or rewriting the user's historical records; the stable ID preserves those relationships.
+- Enforce relationships with SQL Server foreign keys and suitable indexes. Do not rely on application-side text matching as a substitute for relational constraints.
+- For legacy records where the owning entity cannot be established reliably, keep the foreign key nullable/unmapped until an explicit, verified mapping is supplied. Never manufacture an ID or infer a mapping from a potentially mutable text value.
