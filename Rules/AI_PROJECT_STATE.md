@@ -75,15 +75,16 @@ The following are explicit user-confirmed business rules:
 - The system administrator and 5S manager are permitted to maintain questions.
 - Existing calculation logic visible in source also uses `(score * weight) / 5`; preserve this behavior.
 
-## 4. Assessment history and correction policy
+## 4. Historical assessments and repeated-submission policy
 
-- Evaluation history must be retained.
-- A correction to an existing assessment must be stored as a new revision/record linked to the original.
-- The original assessment and its answers must not be overwritten or deleted.
-- Each assessment must retain the exact question-bank/template version and weights used at the time of evaluation, so later edits do not alter historical scores.
-- The SQL Server design must support audit trails for corrections and administrative changes.
+- Preserve imported/legacy assessment records and their stored answer/score snapshots; do not rewrite them as part of the authenticated submission workflow.
+- The logical identity of a new authenticated assessment is `EvaluatorUserId + UnitId + AreaId + VisitDateJalali`, with `VisitDateJalali` taken from the active visit schedule's `StartDateJalali`.
+- A repeat submission with the same four-part identity replaces the existing assessment in place. Old answers/scores and obsolete descendants for that identity are not retained.
+- If any identity component differs, create a separate assessment.
+- Replacement, header/score update, and insertion of all new answers must occur in one SERIALIZABLE transaction; failure must roll back completely.
+- Preserve question-set versions and answer snapshots so imported historical results remain interpretable. Revision-related columns remain in the database schema for compatibility; the current API does not create revision history.
 
-These are approved business rules for the future data model. They are not yet implemented or tested in SQL Server.
+This is the current user-confirmed business rule (2026-12-07). SQL integration verification remains pending until the isolated test fixture is run.
 
 ## 5. Data and business logic visible in current source
 
@@ -107,7 +108,7 @@ These details describe the current source code, not independently verified sprea
 - The browser must not connect directly to SQL Server; a server-side API is required.
 - Data migration must preserve location-specific question banks, schedules/visits, detailed answers, aggregate results, and historical assessments. Legacy user import from `5s-Users.xlsx` is canceled; target users will be managed through the new backend after account-creation rules are approved.
 - Question-bank changes must be versioned so historical assessments remain reproducible.
-- Corrected assessments must create retained revisions rather than overwrite prior records.
+- Matching authenticated repeat submissions replace the existing assessment in place; a changed identity component creates a separate assessment.
 - The user workbook was inspected historically: 13 non-empty records, with 2 Admin and 11 Evaluator values confirmed. The user subsequently canceled import from this workbook; it is not an approved source for authentication or seed data.
 - Historical inspection found numeric password and phone cells; do not use these details to perform a user import. The retained Excel migration utility must not be run unless the user renews approval.
 - New accounts and initial administrator creation require a separately approved backend flow using vetted password hashing; plaintext passwords must never be stored.
@@ -141,7 +142,7 @@ The user explicitly instructed that the exposed Telegram and Bale bot credential
 | Authentication/authorization | Client stores identity/access fields in localStorage; server-side authorization is not evident in reviewed endpoints | Design and implement server-enforced authentication and role checks |
 | Data source configuration | Spreadsheet IDs and deployed web-app URLs are embedded in source | Move configuration/secrets appropriately without breaking existing deployments |
 | SQL Server migration | Initial user/role DDL is user-reported as executed; Excel user import is canceled | Implement and test approved new-user creation and initial-admin bootstrap flows; do not import the 13 workbook accounts |
-| Historical corrections | Business rule requires original and corrected assessments to remain | Implement revision-preserving schema and workflows; verify with tests |
+| Assessment resubmission | Matching evaluator/unit/area/visit-start-date replaces in place; changed identity creates a separate assessment | Verify replacement, distinct-key behavior, atomic rollback, and legacy-data isolation |
 
 ## 9. Verification status
 
@@ -340,18 +341,9 @@ The user explicitly established this cross-project data-model rule:
 This is an approved architecture rule. It is documentation-only at this stage; no SQL schema or application code was changed by recording it.
 
 
-## Assessment submission requirements update — 2026-12-07
+## Initial assessment submission proposal — 2026-12-07 (superseded)
 
-The user approved the proposed assessment correction model:
-
-- Logical assessment identity is the authenticated evaluator's immutable database ID + unit ID + area ID + visit-schedule start date.
-- The visit date is the start date of the applicable schedule window, not the browser's evaluation date.
-- A correction creates a new revision and retains the previous assessment and its answers.
-- A changed visit-schedule start date creates a separate logical assessment.
-- Assessment header and answer rows must be committed in one SQL transaction.
-- The evaluation date is generated by the NestJS backend for every submission/revision using the IANA timezone `Asia/Tehran` and the Persian/Jalali calendar, stored as `YYYY/MM/DD` with ASCII digits. Client time and host-local timezone must not be authoritative.
-
-**Implementation status:** These are approved requirements, not implemented behavior. The current repository still has no assessment-submission endpoint; `frontend/assets/js/5s_question.js` still submits assessment rows to the legacy Google Apps Script endpoint. The current `dbo.Assessments` schema has no evaluator-user foreign key and only stores `AuditorNameSnapshot`. A new manual SQL migration and a transactional NestJS submission implementation are still required. Do not disable Apps Script until the SQL cutover is explicitly approved and verified.
+The first proposal described corrections as retained revisions. The user subsequently clarified and confirmed the replacement rule recorded in **Assessment resubmission policy correction — 2026-12-07** below. That later rule is authoritative: matching submissions replace in place; a changed identity component creates a separate assessment.
 
 
 ## Assessment SQL write-path implementation — 2026-12-07
@@ -365,7 +357,7 @@ The first source implementation of assessment submission has now been added dire
 - Assessment header, score summaries, and all answer snapshots are written in one serializable SQL transaction. Re-submission for the same evaluator/unit/area/visit-start-date replaces the existing header and answer rows; it does not retain prior scores or create revision history. A different evaluator, unit, area, or visit-start-date creates a separate assessment.
 - Migration `backend/sql/migrations/005_assessment_identity_and_revisions.sql` adds nullable evaluator ownership for legacy compatibility, self-referencing revision roots, answer-to-question IDs, score columns, foreign keys, and indexes. Legacy imported records remain unmapped; no name-based user mapping is attempted.
 
-**Not yet applied or verified:** The user must manually review and execute migration 005 on local `ws-abolghandii-01/db5S`. No SQL migration was executed by this change. No NestJS build, API runtime test, transaction/concurrency test, browser test, or SQL data verification has been run after these commits. The source implementation must not be treated as production-ready until those checks pass.
+**User-reported verification (2026-12-07):** The user manually executed migration 005 successfully on local `ws-abolghandii-01/db5S` and verified all nine added columns, three active foreign keys, and four present/enabled indexes. After the latest replacement-policy source changes, the user ran `npm.cmd run build` successfully and `npm.cmd run test:assessment-date` with 2/2 tests passing. These are user-reported local results; they do not establish API runtime, SQL transaction, concurrency, or browser integration success.
 
 **Remaining cutover boundary:** Assessment answer writes have been redirected in source to SQL Server, but other workflows (including visit-schedule management and reports) still use legacy Apps Script. No Apps Script deployment has been disabled. The user must not submit a real assessment until migration 005 is applied and the local build/integration checks are completed.
 
@@ -378,7 +370,7 @@ The first source implementation of assessment submission has now been added dire
 - The user then ran read-only diagnostics in the same database connection. Results: `@@TRANCOUNT = 0`, `XACT_STATE() = 0`, none of the migration 005 columns exist, none of its three foreign keys exist, and none of its four indexes exist. This confirms the failed migration left no partial schema changes and no open transaction.
 - Root cause: SQL Server compiles the static `CREATE INDEX` statements in the batch before the preceding `ALTER TABLE ADD` statements make the new columns visible to that compilation.
 - Correction committed: the four index-creation statements now execute through `sys.sp_executesql`, causing each index DDL statement to compile after the column additions. The existing transaction, idempotent existence checks, and foreign-key definitions are retained.
-- **Verification boundary:** this is a source-level correction only. The updated migration has not yet been executed against SQL Server. User must download the latest `main` source, review the migration, and run it once in `db5S`; then provide the result and read-only verification output. Do not start the new assessment API or submit assessments until migration 005 succeeds and the backend build is verified.
+- **Verification update (2026-12-07):** The user subsequently reported that migration 005 executed successfully and verified its added columns, foreign keys, and indexes. The user also reported a successful backend build after the current replacement changes. API runtime, database integration, concurrency, rollback, and browser submission remain untested.
 
 
 ## Assessment resubmission policy correction — 2026-12-07
@@ -391,4 +383,15 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - If any identity component differs, create a separate assessment.
 - Deletion, header update, and insertion must remain inside the same SERIALIZABLE SQL transaction. Any failure must roll back and preserve the pre-existing assessment unchanged.
 - The evaluation date remains a server-derived Tehran Jalali date and is refreshed on each successful replacement; it is not part of the logical identity.
-- The user has no dedicated test user or test visit schedule. Do not use real operational assessments as test fixtures. Integration verification must wait for an explicitly authorized isolated test fixture/database or a safe dedicated test schedule.
+- An isolated synthetic fixture has been authorized and its setup/cleanup SQL scripts are committed under `backend/sql/test-fixtures/`. The fixture creates two evaluator accounts, two test units, three test areas, three published 32-question sets, and three broad-range test visit schedules. It is restricted in-script to machine `ws-abolghandii-01` and database `db5S`; it does not create assessment records. The user must generate and paste a local Argon2id test-password hash before manually executing the setup script.
+- The fixture scripts have not been executed. Do not use real operational assessments as test fixtures. SQL integration verification remains blocked until the user runs the fixture and performs the documented tests.
+
+
+## Isolated assessment replacement test fixture — 2026-12-07
+
+- Added `backend/sql/test-fixtures/001_create_assessment_resubmission_fixture.sql` and `002_cleanup_assessment_resubmission_fixture.sql`.
+- Setup is restricted to SQL Server machine `ws-abolghandii-01` and database `db5S`, checks migration 005 columns/foreign keys/index, requires an Argon2id password hash, and refuses to reuse existing test phone numbers or fixture markers.
+- The fixture creates only synthetic test users, units, areas, question sets, questions, a dedicated import-batch marker, and active test schedules. It does not insert or modify operational assessments and does not import the users workbook.
+- The cleanup script scopes deletion to the exact fixture batch/question sets and test users; it rolls back if assessment records outside the fixture are found.
+- **Not executed:** the user must review the SQL, generate a temporary local Argon2id hash, execute the setup script manually, and share the output. Then test same-key replacement and different evaluator/unit/area/visit-date identities through the NestJS API. Finally run the cleanup script.
+- **Local verification reported by user:** `npm.cmd run build` succeeded and `npm.cmd run test:assessment-date` passed 2/2 tests after the latest service/frontend changes. No API/SQL integration or browser test has yet been reported.
