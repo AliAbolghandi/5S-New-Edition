@@ -362,7 +362,7 @@ The first source implementation of assessment submission has now been added dire
 - The backend derives today's Jalali date using `Intl.DateTimeFormat` with the Persian calendar and IANA timezone `Asia/Tehran`. The same server-side date is used to load active schedules and to stamp each submission/revision.
 - The frontend now loads question and schedule IDs from SQL Server and submits question IDs, scores, and comments to NestJS. The assessment page no longer posts assessment answers to its legacy Apps Script URL.
 - The backend resolves the active schedule for the submitted UnitId/AreaId and derives the visit date from that schedule's start date. It checks the published question set, 32 unique answers, score range 0–5, and category weight totals of 20.
-- Assessment header, score summaries, and all answer snapshots are written in one serializable SQL transaction. Re-submission for the same evaluator/unit/area/visit-start-date creates a new revision linked to the preceding revision; a different visit-start-date creates a separate root assessment.
+- Assessment header, score summaries, and all answer snapshots are written in one serializable SQL transaction. Re-submission for the same evaluator/unit/area/visit-start-date replaces the existing header and answer rows; it does not retain prior scores or create revision history. A different evaluator, unit, area, or visit-start-date creates a separate assessment.
 - Migration `backend/sql/migrations/005_assessment_identity_and_revisions.sql` adds nullable evaluator ownership for legacy compatibility, self-referencing revision roots, answer-to-question IDs, score columns, foreign keys, and indexes. Legacy imported records remain unmapped; no name-based user mapping is attempted.
 
 **Not yet applied or verified:** The user must manually review and execute migration 005 on local `ws-abolghandii-01/db5S`. No SQL migration was executed by this change. No NestJS build, API runtime test, transaction/concurrency test, browser test, or SQL data verification has been run after these commits. The source implementation must not be treated as production-ready until those checks pass.
@@ -379,3 +379,16 @@ The first source implementation of assessment submission has now been added dire
 - Root cause: SQL Server compiles the static `CREATE INDEX` statements in the batch before the preceding `ALTER TABLE ADD` statements make the new columns visible to that compilation.
 - Correction committed: the four index-creation statements now execute through `sys.sp_executesql`, causing each index DDL statement to compile after the column additions. The existing transaction, idempotent existence checks, and foreign-key definitions are retained.
 - **Verification boundary:** this is a source-level correction only. The updated migration has not yet been executed against SQL Server. User must download the latest `main` source, review the migration, and run it once in `db5S`; then provide the result and read-only verification output. Do not start the new assessment API or submit assessments until migration 005 succeeds and the backend build is verified.
+
+
+## Assessment resubmission policy correction — 2026-12-07
+
+The user explicitly confirmed the authoritative repeat-submission rule:
+
+- Logical identity is the authenticated `EvaluatorUserId` + `UnitId` + `AreaId` + active visit schedule `StartDateJalali`.
+- When all four values match, a new submission **replaces** the existing assessment. The previous answer rows and any obsolete correction descendants are deleted, the existing assessment header is updated, and the 32 newly validated answer rows are inserted.
+- Previous scores/answers for that same logical identity must not be retained as history. This is replacement, not revisioning or version history.
+- If any identity component differs, create a separate assessment.
+- Deletion, header update, and insertion must remain inside the same SERIALIZABLE SQL transaction. Any failure must roll back and preserve the pre-existing assessment unchanged.
+- The evaluation date remains a server-derived Tehran Jalali date and is refreshed on each successful replacement; it is not part of the logical identity.
+- The user has no dedicated test user or test visit schedule. Do not use real operational assessments as test fixtures. Integration verification must wait for an explicitly authorized isolated test fixture/database or a safe dedicated test schedule.
