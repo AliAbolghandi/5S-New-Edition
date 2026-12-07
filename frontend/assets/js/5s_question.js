@@ -296,7 +296,9 @@ if (!window.AuthClient) {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) { const message = Array.isArray(result.message) ? result.message.join("، ") : result.message; throw new Error(message || "ثبت ارزیابی در SQL Server ناموفق بود."); }
         loading.style.display = "none";
-        success.textContent = `ارزیابی با موفقیت در SQL Server ثبت شد. نسخه: ${result.revisionNumber} — تاریخ امتیازدهی: ${toPersianDigits(result.evaluationDateJalali)}`;
+        success.textContent = result.replacedExisting
+          ? `امتیازهای قبلی این ارزیابی با امتیازهای جدید جایگزین شدند. تاریخ امتیازدهی: ${toPersianDigits(result.evaluationDateJalali)}`
+          : `ارزیابی با موفقیت ثبت شد. تاریخ امتیازدهی: ${toPersianDigits(result.evaluationDateJalali)}`;
         success.style.display = "block";
         document.getElementById("questions-container").querySelectorAll(".score-btn, .desc-box").forEach(el => el.disabled = true);
       } catch (error) { loading.style.display = "none"; submitButton.style.display = "block"; showModal(error.message || "خطا در ثبت ارزیابی."); }
