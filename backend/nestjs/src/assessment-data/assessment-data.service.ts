@@ -1,21 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import * as sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../database/database.service';
-
-function tehranJalaliDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
-    timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now);
-  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${fields.year}/${fields.month}/${fields.day}`;
-}
+import { toTehranJalaliDate } from '../common/tehran-date.util';
 
 @Injectable()
 export class AssessmentDataService {
   constructor(private readonly database: DatabaseService) {}
 
   async getForToday() {
-    const date = tehranJalaliDate();
+    const date = toTehranJalaliDate();
     const pool = this.database.getPool();
 
     const [questionResult, visitResult] = await Promise.all([
