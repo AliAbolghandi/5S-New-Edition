@@ -1,6 +1,6 @@
 # 5S AI Project State
 
-**Last documentation update:** 2026-12-06  
+**Last documentation update:** 2026-12-07  
 **Repository:** `AliAbolghandi/5S-New-Edition`  
 **Reference implementation:** current repository source; documentation changes are not evidence of deployed behavior.
 
@@ -408,3 +408,11 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - Assessment data reads now filter inactive schedules. New assessment writes store the selected VisitScheduleId FK; editing a schedule does not update assessment date snapshots, assessment headers, or answer snapshots.
 - Workbook inspection: 118 visiting-area rows collapse to 24 exact start/end date groups. The workbook contains legacy overlaps, including 1405/02/08–1405/06/01 overlapping 1405/02/22–1405/03/01, and 1405/07/22–1405/07/27 overlapping 1405/07/25–1405/07/27. Existing overlaps are retained and are not automatically repaired.
 - **Not tested:** migration execution, SQL schema compatibility on db5S, NestJS compilation/runtime, API integration, concurrent write behavior, browser behavior, and end-to-end schedule/assessment history. The user must review and manually execute migration 006 before testing the new endpoints. No Google Apps Script deployment was changed.
+
+
+## 15. Migration 006 SQL Server batch-compilation correction (2026-12-07)
+
+- The first user execution of `006_visit_schedule_groups_and_assessment_fk.sql` reported SQL Server error 207 for newly-added columns `VisitGroupId`, `IsActive`, and `VisitScheduleId`.
+- Root cause in source: SQL Server compiled statements in the same batch before the preceding `ALTER TABLE ... ADD` statements made those new columns available to later statements in that batch.
+- The migration was corrected to execute statements that reference those newly-added columns through `sys.sp_executesql`, so they are compiled after the schema changes execute. This retains the single-batch transaction boundary; no `GO` separators were introduced.
+- The correction is source-level only. The user must inspect the current database state and run the corrected migration only after confirming the prior attempt did not leave an open transaction or partial schema changes. Do not claim migration success until the user supplies successful execution and verification output.
