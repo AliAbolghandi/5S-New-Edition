@@ -126,3 +126,12 @@ For every change, report exactly what was checked:
 6. Migration checks: source/target row counts, data reconciliation, score recalculation, historical revision preservation, and rollback readiness, when migration is implemented.
 
 If a check could not be run, mark it **Not tested** and state what is needed. Never convert an untested item into a success claim.
+
+## 9. Stable identity and relational integrity
+
+1. Every database table must have a stable, unique primary-key ID appropriate to its entity.
+2. Relationships between tables must use primary-key/foreign-key IDs. Never use usernames, phone numbers, names, titles, labels, or other mutable/display values as relational keys.
+3. A user's identity in business records must be stored through the immutable user ID (for example, `AppUsers.UserId`), not through the login username or a name snapshot. Display-name snapshots may be retained for historical presentation, but must not determine ownership or relationships.
+4. Changing a username, phone number, name, or other editable attribute must not require transferring or rewriting related records. Existing foreign-key relationships must remain valid.
+5. Enforce referential integrity with SQL Server constraints and appropriate indexes. Do not infer identity by matching text fields.
+6. Legacy records without a reliable entity ID must remain explicitly unmapped/null until a verified mapping is provided; never guess or fabricate IDs.
