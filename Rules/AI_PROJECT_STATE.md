@@ -416,3 +416,11 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - Root cause in source: SQL Server compiled statements in the same batch before the preceding `ALTER TABLE ... ADD` statements made those new columns available to later statements in that batch.
 - The migration was corrected to execute statements that reference those newly-added columns through `sys.sp_executesql`, so they are compiled after the schema changes execute. This retains the single-batch transaction boundary; no `GO` separators were introduced.
 - The correction is source-level only. The user must inspect the current database state and run the corrected migration only after confirming the prior attempt did not leave an open transaction or partial schema changes. Do not claim migration success until the user supplies successful execution and verification output.
+
+
+
+## 16. Migration 006 GROUP BY correction (2026-12-07)
+
+- The user's next manual execution reported SQL Server error 8120 in the legacy date-pair grouping INSERT: the outer SELECT applied MAX/MIN to values already aggregated by the inner query, while selecting the date columns without an outer GROUP BY.
+- Corrected the outer SELECT to project the four already-aggregated columns directly from the inner grouped result. Grouping remains exactly by `StartDateJalali + EndDateJalali`; no legacy rows or assessment mappings are changed by this source correction.
+- **Verification boundary:** committed source correction only. The user must verify transaction/database state and rerun the corrected migration; do not claim SQL migration success until confirmed.
