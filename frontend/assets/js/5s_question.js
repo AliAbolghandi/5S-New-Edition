@@ -35,6 +35,9 @@ if (!window.AuthClient) {
     let data = [];
     let selectedFactory = "";
     let selectedArea = "";
+    let selectedUnitId = null;
+    let selectedAreaId = null;
+    let activeVisits = [];
     let TarikhBazdid = "";
     let TrikhArzyabi = "";
     let authenticatedUser = null;
@@ -92,78 +95,21 @@ if (!window.AuthClient) {
       try {
         document.getElementById("factoryLoading").style.display = "block";
 
-        const today = new Date();
-        const jToday = toJalaali(today.getFullYear(), today.getMonth() + 1, today.getDate());
-        const todayNum = jToday.jy * 10000 + jToday.jm * 100 + jToday.jd;
-        const assessmentDate = `${jToday.jy}/${String(jToday.jm).padStart(2, "0")}/${String(jToday.jd).padStart(2, "0")}`;
-
-        // دریافت بانک سؤالات و برنامه بازدید از API احراز هویت‌شده SQL Server
-        const response = await fetch(
-          `${ASSESSMENT_API_BASE_URL}/assessment-data?date=${encodeURIComponent(assessmentDate)}`,
-          { credentials: "include" }
-        );
+        // Current date and active schedules are determined by the backend in Asia/Tehran.
+        const response = await fetch(`${ASSESSMENT_API_BASE_URL}/assessment-data`, { credentials: "include" });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(result.message || "دریافت اطلاعات ارزیابی از سرور ناموفق بود.");
-        }
-
-        if (!Array.isArray(result.questions) || !Array.isArray(result.visits)) {
-          throw new Error("ساختار اطلاعات دریافتی از سرور معتبر نیست.");
-        }
-
-        // تاریخ‌های بازدید/ارزیابی از آخرین ردیف ثبت‌شده در برنامه بازدید
-        TarikhBazdid = result.schedule?.startDate || "";
-        TrikhArzyabi = result.schedule?.endDate || "";
-
-        if (!TarikhBazdid || !TrikhArzyabi || !/^\d{4}\/\d{2}\/\d{2}$/.test(TrikhArzyabi)) {
-          showModal("تاریخ ارزیابی معتبر نیست. لطفا به مدیریت شبکه اطلاع دهید.");
-          document.getElementById("factoryLoading").style.display = "none";
-          return;
-        }
-
-        const formattedTrikhArzyabi = TrikhArzyabi;
-        const TrikhArzyabiElement = document.getElementById("TrikhArzyabiEnd-date");
-        if (TrikhArzyabiElement) {
-          TrikhArzyabiElement.textContent = toPersianDigits(formattedTrikhArzyabi);
-        }
-
-        const TrikhArzyabiNum = dateToNumber(TrikhArzyabi);
-        if (todayNum > TrikhArzyabiNum) {
-          showModal("زمان ارزیابی در تاریخ " + toPersianDigits(TrikhArzyabi) + " به پایان رسیده است");
-          document.getElementById("factoryLoading").style.display = "none";
-          return;
-        }
-
+        if (!response.ok) throw new Error(result.message || "دریافت اطلاعات ارزیابی از سرور ناموفق بود.");
+        if (!Array.isArray(result.questions) || !Array.isArray(result.visits)) throw new Error("ساختار اطلاعات دریافتی از سرور معتبر نیست.");
+        activeVisits = result.visits;
         allowedFactoriesAndAreas.factories.clear();
         allowedFactoriesAndAreas.areas.clear();
-
-        // API فقط برنامه‌های فعال در تاریخ جاری را برمی‌گرداند.
-        result.visits.forEach(visit => {
-          const factory = visit.unit;
-          const area = visit.area;
-          if (!factory || !area) return;
-
-          const startNum = dateToNumber(visit.startDate);
-          const endNum = dateToNumber(visit.endDate);
-          if (todayNum >= startNum && todayNum <= endNum) {
-            allowedFactoriesAndAreas.factories.add(factory);
-            if (!allowedFactoriesAndAreas.areas.has(factory)) {
-              allowedFactoriesAndAreas.areas.set(factory, new Set());
-            }
-            allowedFactoriesAndAreas.areas.get(factory).add(area);
-          }
+        activeVisits.forEach(visit => {
+          if (!visit.unit || !visit.area) return;
+          allowedFactoriesAndAreas.factories.add(visit.unit);
+          if (!allowedFactoriesAndAreas.areas.has(visit.unit)) allowedFactoriesAndAreas.areas.set(visit.unit, new Set());
+          allowedFactoriesAndAreas.areas.get(visit.unit).add(visit.area);
         });
-
-        // تبدیل پاسخ API به ساختار آرایه‌ای مورد استفاده توابع فعلی رندر
-        data = result.questions.map(question => [
-          question.unit,
-          question.area,
-          String(question.questionNo),
-          question.category,
-          question.question,
-          String(question.weight)
-        ]);
-
+        data = result.questions.map(question => [question.unit, question.area, String(question.questionNo), question.category, question.question, String(question.weight), String(question.questionId), question.unitId, question.areaId]);
         renderFactories();
         document.getElementById("factoryLoading").style.display = "none";
 
@@ -233,6 +179,14 @@ if (!window.AuthClient) {
           // ناحیه مجاز است - فعال
           btn.onclick = () => {
             selectedArea = area;
+            const activeVisit = activeVisits.find(visit => visit.unit === factory && visit.area === area);
+            if (!activeVisit) { showModal("برنامه گشت معتبر برای این ناحیه پیدا نشد."); return; }
+            selectedUnitId = Number(activeVisit.unitId);
+            selectedAreaId = Number(activeVisit.areaId);
+            TarikhBazdid = activeVisit.startDate;
+            TrikhArzyabi = activeVisit.endDate;
+            const endDateElement = document.getElementById("TrikhArzyabiEnd-date");
+            if (endDateElement) endDateElement.textContent = toPersianDigits(TrikhArzyabi);
             highlightSelection(container, btn);
             renderQuestions(factory, area);
           };
@@ -265,6 +219,7 @@ if (!window.AuthClient) {
         data-category="${row[3]}"
         data-question="${row[4]}"
         data-weight="${row[5]}"
+        data-question-id="${row[6]}"
         data-score="">
         ${scoreLabels.map((label, num) =>
           `<button type="button" class="score-btn" onclick="selectScore(this, ${num})">${label}</button>`
@@ -321,73 +276,31 @@ if (!window.AuthClient) {
     }
 
     async function finalSubmit() {
-      document.getElementById("submitLoading").style.display = "block";
-      document.getElementById("submitBtn").style.display = "none";
-      document.getElementById("successMessage").style.display = "none";
-
-      const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxIVwdnM4Nf2I3jrHXa5zK1oH0GSRbuB7NS_PrbQhkEJwaf-J9meWSkXrtn6FNsuUBi/exec";
-      const user = authenticatedUser ? authenticatedUser.firstName + " " + authenticatedUser.lastName : "";
-
-      let rows = [];
-
-      const qDivs = document.querySelectorAll(".score-options");
-      qDivs.forEach(div => {
-        const descEl = div.parentElement.querySelector(".desc-box");
-        const desc = descEl ? descEl.value.trim() : "";
-
-        if (!TarikhBazdid) {
-          showModal("تاریخ بازدید مشخص نیست. لطفا صفحه را رفرش کنید.");
-          document.getElementById("submitLoading").style.display = "none";
-          document.getElementById("submitBtn").style.display = "block";
-          return;
-        }
-
-        rows.push({
-          tarikhBazdid: TarikhBazdid,
-          user: user,
-          factory: selectedFactory,
-          area: selectedArea,
-          qno: div.dataset.qno || "",
-          category: div.dataset.category || "",
-          question: div.dataset.question || "",
-          weight: div.dataset.weight || "1",
-          score: div.dataset.score || "0",
-          description: desc,
-        });
-      });
-
-      const params = new URLSearchParams();
-      params.append('rows', JSON.stringify(rows));
-
-      try {
-        const res = await fetch(WEBAPP_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: params.toString(),
-          mode: "cors"
-        });
-
-        const text = await res.text();
-
-        if (text.trim().toUpperCase() === "OK" || text.includes("success")) {
-          document.getElementById("submitLoading").style.display = "none";
-          document.getElementById("successMessage").style.display = "block";
-          document.getElementById("questions-container").innerHTML = `
-                <h3>سوالات ${selectedArea} - ${selectedFactory}</h3>
-                <div id="successMessage" style="background: var(--success2); color:white; padding:12px; margin-top:15px; border-radius:var(--border-radius); box-shadow:var(--box-shadow); text-align:center;">
-                    ✅ اطلاعات با موفقیت ذخیره شدند
-                </div>
-            `;
-        } else {
-          throw new Error("پاسخ نامشخص از سرور: " + text);
-        }
-      } catch (err) {
-        alert("خطا در ارسال به سرور: " + err.message);
-        document.getElementById("submitLoading").style.display = "none";
-        document.getElementById("submitBtn").style.display = "block";
+      const submitButton = document.getElementById("submitBtn");
+      const loading = document.getElementById("submitLoading");
+      const success = document.getElementById("successMessage");
+      const qDivs = [...document.querySelectorAll(".score-options")];
+      if (!selectedUnitId || !selectedAreaId || qDivs.length !== 32) { showModal("اطلاعات واحد، ناحیه یا تعداد سؤال‌ها معتبر نیست."); return; }
+      if (qDivs.some(div => !/^[1-5]?[0-9]+$/.test(div.dataset.questionId || "") || !/^[0-5]$/.test(div.dataset.score || ""))) {
+        showModal("لطفاً برای تمام ۳۲ سؤال یک امتیاز از صفر تا پنج انتخاب کنید."); return;
       }
+      loading.style.display = "block"; submitButton.style.display = "none"; success.style.display = "none";
+      const payload = {
+        unitId: selectedUnitId, areaId: selectedAreaId,
+        answers: qDivs.map(div => ({ questionId: div.dataset.questionId, score: Number(div.dataset.score), comment: div.parentElement.querySelector(".desc-box")?.value.trim() || "" }))
+      };
+      try {
+        const response = await fetch(`${ASSESSMENT_API_BASE_URL}/assessments`, {
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) { const message = Array.isArray(result.message) ? result.message.join("، ") : result.message; throw new Error(message || "ثبت ارزیابی در SQL Server ناموفق بود."); }
+        loading.style.display = "none";
+        success.textContent = `ارزیابی با موفقیت در SQL Server ثبت شد. نسخه: ${result.revisionNumber} — تاریخ امتیازدهی: ${toPersianDigits(result.evaluationDateJalali)}`;
+        success.style.display = "block";
+        document.getElementById("questions-container").querySelectorAll(".score-btn, .desc-box").forEach(el => el.disabled = true);
+      } catch (error) { loading.style.display = "none"; submitButton.style.display = "block"; showModal(error.message || "خطا در ثبت ارزیابی."); }
     }
-
     function confirmSubmit() {
       const isConfirmed = confirm("آیا از ثبت امتیازات اطمینان دارید؟");
       if (isConfirmed) {
