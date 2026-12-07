@@ -50,12 +50,13 @@ These rules were explicitly confirmed by the user and must be preserved:
 - Questions are location-specific. The system administrator and 5S manager may maintain the question bank.
 - Preserve the existing Persian RTL interface, Yekan font, Jalali date presentation, and existing data semantics unless the user approves a change.
 
-### Assessment history and corrections
+### Historical assessments and repeated submissions
 
-- Assessment history must be preserved.
-- Correcting an already submitted assessment must not overwrite or delete the original.
-- The corrected assessment must be stored as a separate revision linked to the original assessment (or an equivalent auditable revision chain).
-- The database design must retain the question/weight version used by each assessment so later question-bank edits do not change historical results.
+- Preserve imported/legacy assessment records and their answer/score snapshots; do not rewrite them during the new API workflow.
+- For authenticated submissions, the logical identity is `EvaluatorUserId + UnitId + AreaId + VisitDateJalali`, where the visit date is the active schedule's `StartDateJalali`.
+- If all four identity values match, replace the existing assessment in place: remove its prior answer rows, update its header/scores, and insert the newly validated answers in one SERIALIZABLE transaction. Do not retain the old answers, scores, or correction descendants for that same identity.
+- If any identity value differs, create a separate assessment.
+- Preserve the question-set/version and question/weight snapshots needed to interpret historical imported records. Revision-related database columns remain for schema compatibility; the current submission service does not create revisions.
 
 ## 4. File and code organization
 
@@ -123,7 +124,7 @@ For every change, report exactly what was checked:
 3. Integration checks: API request/response and data-source behavior, only when actually tested against the intended deployment.
 4. PWA checks: manifest/icon validity, service-worker installation/update, and offline behavior, only when actually tested.
 5. Security checks: validation, authorization, secret handling, injection risks, and regression impact relevant to the change.
-6. Migration checks: source/target row counts, data reconciliation, score recalculation, historical revision preservation, and rollback readiness, when migration is implemented.
+6. Migration checks: source/target row counts, data reconciliation, score recalculation, legacy imported-history preservation, replacement semantics, and rollback readiness, when migration is implemented.
 
 If a check could not be run, mark it **Not tested** and state what is needed. Never convert an untested item into a success claim.
 
@@ -142,7 +143,7 @@ If a check could not be run, mark it **Not tested** and state what is needed. Ne
 - The assessment/evaluation date (`EvaluationDateJalali`) must be generated exclusively by the NestJS backend at the time of each successful submission or correction.
 - The authoritative timezone is the IANA timezone `Asia/Tehran`. Never derive this date from the browser clock, a client-supplied timestamp, the SQL Server host's local timezone, or the backend host's local timezone.
 - Convert the current instant to the Persian/Jalali calendar in `Asia/Tehran`, and persist the date in the established `YYYY/MM/DD` format using ASCII digits.
-- Recalculate the evaluation date for every new revision. The visit date (`VisitDateJalali`) remains a separate business key and must not be replaced by the evaluation date.
+- Recalculate the evaluation date for every successful new submission or replacement. The visit date (`VisitDateJalali`) remains a separate business key and must not be replaced by the evaluation date.
 - Use a timezone-aware implementation and test instants around midnight in Tehran, including year/month boundaries. Do not mark the behavior verified until those tests have run.
 
 
