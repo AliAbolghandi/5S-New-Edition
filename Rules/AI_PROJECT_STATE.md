@@ -370,3 +370,12 @@ The first source implementation of assessment submission has now been added dire
 **Remaining cutover boundary:** Assessment answer writes have been redirected in source to SQL Server, but other workflows (including visit-schedule management and reports) still use legacy Apps Script. No Apps Script deployment has been disabled. The user must not submit a real assessment until migration 005 is applied and the local build/integration checks are completed.
 
 - The Tehran Jalali date formatter is shared by the read and write APIs in `src/common/tehran-date.util.ts`. Boundary test cases for Tehran midnight and Jalali New Year are included in `test/assessment-date.util.spec.ts`, with the `npm run test:assessment-date` script. These tests are committed but have not yet been executed in the user's backend environment.
+
+
+## Assessment migration 005 — SQL Server batch compilation correction (2026-12-07)
+
+- The user attempted to execute migration 005 and SQL Server returned error 207 (invalid column name) for `EvaluatorUserId`, `AssessmentRootId`, and `QuestionId` in the four new index definitions.
+- The user then ran read-only diagnostics in the same database connection. Results: `@@TRANCOUNT = 0`, `XACT_STATE() = 0`, none of the migration 005 columns exist, none of its three foreign keys exist, and none of its four indexes exist. This confirms the failed migration left no partial schema changes and no open transaction.
+- Root cause: SQL Server compiles the static `CREATE INDEX` statements in the batch before the preceding `ALTER TABLE ADD` statements make the new columns visible to that compilation.
+- Correction committed: the four index-creation statements now execute through `sys.sp_executesql`, causing each index DDL statement to compile after the column additions. The existing transaction, idempotent existence checks, and foreign-key definitions are retained.
+- **Verification boundary:** this is a source-level correction only. The updated migration has not yet been executed against SQL Server. User must download the latest `main` source, review the migration, and run it once in `db5S`; then provide the result and read-only verification output. Do not start the new assessment API or submit assessments until migration 005 succeeds and the backend build is verified.
