@@ -37,13 +37,15 @@ The schedules use a wide Jalali date range so they are active for the current Te
 
 ## 3. Test the API behavior
 
-Use the frontend assessment page and the temporary test credentials.
+Use the frontend assessment page and the temporary test credentials. Answer all 32 questions in every submission.
 
-1. Sign in as Evaluator A. Submit all 32 answers for Unit A / Area A1. Expected API result: replacedExisting: false.
-2. Change one or more scores and submit again for the same evaluator, unit, area, and visit schedule start date. Expected: replacedExisting: true and the same assessmentId as the first submission.
-3. Sign in as Evaluator B and submit Unit A / Area A1. Expected: a separate assessment (replacedExisting: false).
-4. Sign in as Evaluator A and submit Unit A / Area A2. Expected: a separate assessment.
-5. Sign in as Evaluator A and submit Unit B / Area B1. Expected: a separate assessment.
+1. Sign in as Evaluator A. Submit Unit A / Area A1. Expected: `replacedExisting: false`; record the returned `assessmentId`.
+2. Without changing evaluator, unit, area, or visit schedule, change at least one answer and submit again. Expected: `replacedExisting: true` and the same `assessmentId`; the existing assessment's answers/scores must now reflect the second submission.
+3. Sign in as Evaluator B and submit Unit A / Area A1. Expected: `replacedExisting: false` and a different assessment ID.
+4. Sign in as Evaluator A and submit Unit A / Area A2. Expected: `replacedExisting: false` and a different assessment ID.
+5. Sign in as Evaluator A and submit Unit B / Area B1. Expected: `replacedExisting: false` and a different assessment ID.
+
+After these five submissions (the second is a replacement), there must be four distinct assessment rows: Evaluator A/A1, Evaluator B/A1, Evaluator A/A2, and Evaluator A/Unit B/B1. Each row must have exactly 32 answer rows.
 
 ### Test a changed visit date
 
@@ -102,7 +104,7 @@ GROUP BY
 ORDER BY u.PhoneNumber, ou.UnitName, ea.AreaName, a.VisitDateJalali;
 \`\`\`
 
-Expected after all five scenarios:
+Expected after the four identity scenarios and the additional visit-date scenario:
 
 - Five distinct logical assessments (one per distinct four-part identity).
 - Exactly 32 answer rows per assessment.
