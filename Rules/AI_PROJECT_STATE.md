@@ -326,3 +326,15 @@ This section supersedes the pending-import statements in sections 18 and 19.
 - Removed the page's use of localStorage for displayed identity and role checks. The user label is taken from the authenticated session response.
 - **Important security limitation:** the visit-schedule form still posts to the existing Google Apps Script endpoint using the hidden-form/iframe mechanism. That legacy endpoint does not validate the SQL Server session or ADMIN role. The browser-side page gate is not server-side authorization and can be bypassed; this change does not secure the write endpoint and does not close SEC-001–SEC-009.
 - **Verification:** GitHub source references and presence of all referenced local vendor files were checked. No browser runtime, datepicker interaction, iframe navigation, session-role test, or Apps Script submission was executed. Local browser verification remains required.
+
+## 23. Stable ID-based identity rule (2026-12-07)
+
+The user explicitly established this cross-project data-model rule:
+
+- Every database table must have a stable, unique ID as its primary key.
+- All relationships between tables must use primary-key/foreign-key IDs, not usernames, phone numbers, personal names, or other mutable/display fields.
+- User ownership and assessment attribution must use the immutable user ID. Username/name snapshots may be kept for display or historical audit only.
+- Changing a username or profile information must not break links to existing records or require transferring historical records to a new username.
+- Legacy records whose owner cannot be mapped with certainty must remain unmapped until a verified mapping is provided; no guessed IDs or text-based identity inference is allowed.
+
+This is an approved architecture rule. It is documentation-only at this stage; no SQL schema or application code was changed by recording it.
