@@ -3,22 +3,7 @@ import * as sql from 'mssql/msnodesqlv8';
 import { DatabaseService } from '../database/database.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { SubmitAssessmentDto } from './dto/submit-assessment.dto';
-
-const TEHRAN_TIME_ZONE = 'Asia/Tehran';
-
-function currentTehranJalaliDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
-    timeZone: TEHRAN_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  if (!values.year || !values.month || !values.day) {
-    throw new Error('Unable to calculate the Tehran Jalali date.');
-  }
-  return `${values.year}/${values.month}/${values.day}`;
-}
+import { toTehranJalaliDate } from '../common/tehran-date.util';
 
 @Injectable()
 export class AssessmentsService {
@@ -33,7 +18,7 @@ export class AssessmentsService {
       throw new BadRequestException('پاسخ ۳۲ سؤال یکتا الزامی است.');
     }
 
-    const evaluationDate = currentTehranJalaliDate();
+    const evaluationDate = toTehranJalaliDate();
     const pool = this.database.getPool();
     const transaction = new sql.Transaction(pool);
     await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
