@@ -196,3 +196,13 @@ The following have not been verified and must not be described as secure:
 - This is a frontend route/UI gate, not a substitute for backend authorization. The visit-schedule form still submits directly to the legacy Google Apps Script endpoint, which does not validate the SQL session or ADMIN role. Direct requests to that endpoint may bypass the page gate.
 - No existing security finding is closed. In particular, SEC-003, SEC-005, and SEC-007 remain OPEN until server-side authorization, origin controls, and request validation are implemented and verified for the write endpoint.
 - Verification is source-only: vendor path references and presence of the referenced files were checked in the repository. Browser/session-role tests and endpoint authorization tests have not been performed.
+
+
+## SQL Server assessment write API — implementation added, verification pending (2026-12-07)
+
+- Added authenticated `POST /assessments`; the API obtains evaluator identity from the validated session, not from caller-supplied identity fields.
+- The DTO rejects extra properties and validates the unit/area IDs, 32-answer array, score bounds, question ID shape, and comment length. The service independently verifies question membership and the published set's 32-question/category-weight structure against SQL Server.
+- Assessment writes use parameterized SQL in one SERIALIZABLE transaction. The new migration adds foreign keys and filtered/unique indexes for immutable evaluator ownership and revision-chain integrity.
+- The assessment page's answer submission source now targets the NestJS API; the old Apps Script assessment-write URL has been removed from this page's submission code. This does not disable Apps Script deployments or migrate other workflows.
+- Evaluation date is generated server-side with the Persian calendar in `Asia/Tehran`; client-provided dates are not accepted as authoritative.
+- **Verification boundary:** source changes only. Migration 005 has not been executed; NestJS build/runtime, API validation, unauthorized requests, concurrent duplicate submissions, rollback behavior, timezone boundary tests, and browser submission have not been tested. Therefore no SEC finding is marked VERIFIED FIXED. SEC-007 remains OPEN pending runtime/security verification, and other findings remain open.
