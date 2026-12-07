@@ -67,50 +67,59 @@ WHERE NOT EXISTS
     AND existing.EndDateJalali = grouped.EndDateJalali
 );
 
-UPDATE vs
-SET VisitGroupId = vg.VisitGroupId
-FROM dbo.VisitSchedules vs
-INNER JOIN dbo.VisitScheduleGroups vg
-  ON vg.StartDateJalali = vs.StartDateJalali
- AND vg.EndDateJalali = vs.EndDateJalali
-WHERE vs.VisitGroupId IS NULL;
+-- Compile references to newly-added columns only after ALTER TABLE has run.
+EXEC sys.sp_executesql N'
+  UPDATE vs
+  SET VisitGroupId = vg.VisitGroupId
+  FROM dbo.VisitSchedules vs
+  INNER JOIN dbo.VisitScheduleGroups vg
+    ON vg.StartDateJalali = vs.StartDateJalali
+   AND vg.EndDateJalali = vs.EndDateJalali
+  WHERE vs.VisitGroupId IS NULL;
 
-IF EXISTS (SELECT 1 FROM dbo.VisitSchedules WHERE VisitGroupId IS NULL)
-  THROW 51000, 'Migration 006 stopped: one or more visit rows could not be grouped.', 1;
+  IF EXISTS (SELECT 1 FROM dbo.VisitSchedules WHERE VisitGroupId IS NULL)
+    THROW 51000, ''Migration 006 stopped: one or more visit rows could not be grouped.'', 1;
+';
 
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_VisitSchedules_VisitGroup')
-  ALTER TABLE dbo.VisitSchedules WITH CHECK
-    ADD CONSTRAINT FK_VisitSchedules_VisitGroup
-    FOREIGN KEY (VisitGroupId) REFERENCES dbo.VisitScheduleGroups(VisitGroupId);
+EXEC sys.sp_executesql N'
+  IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N''FK_VisitSchedules_VisitGroup'')
+    ALTER TABLE dbo.VisitSchedules WITH CHECK
+      ADD CONSTRAINT FK_VisitSchedules_VisitGroup
+      FOREIGN KEY (VisitGroupId) REFERENCES dbo.VisitScheduleGroups(VisitGroupId);
+';
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.VisitSchedules') AND name = N'UX_VisitSchedules_Group_Unit_Area_Active')
-BEGIN
-  IF EXISTS
-  (
-    SELECT VisitGroupId, UnitId, AreaId
-    FROM dbo.VisitSchedules
-    WHERE IsActive = 1 AND UnitId IS NOT NULL AND AreaId IS NOT NULL
-    GROUP BY VisitGroupId, UnitId, AreaId
-    HAVING COUNT(*) > 1
-  )
-    THROW 51001, 'Migration 006 stopped: duplicate active unit/area rows exist within a visit group. Review them manually.', 1;
+EXEC sys.sp_executesql N'
+  IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N''dbo.VisitSchedules'') AND name = N''UX_VisitSchedules_Group_Unit_Area_Active'')
+  BEGIN
+    IF EXISTS
+    (
+      SELECT VisitGroupId, UnitId, AreaId
+      FROM dbo.VisitSchedules
+      WHERE IsActive = 1 AND UnitId IS NOT NULL AND AreaId IS NOT NULL
+      GROUP BY VisitGroupId, UnitId, AreaId
+      HAVING COUNT(*) > 1
+    )
+      THROW 51001, ''Migration 006 stopped: duplicate active unit/area rows exist within a visit group. Review them manually.'', 1;
 
-  CREATE UNIQUE INDEX UX_VisitSchedules_Group_Unit_Area_Active
-    ON dbo.VisitSchedules(VisitGroupId, UnitId, AreaId)
-    WHERE IsActive = 1 AND UnitId IS NOT NULL AND AreaId IS NOT NULL;
-END;
+    CREATE UNIQUE INDEX UX_VisitSchedules_Group_Unit_Area_Active
+      ON dbo.VisitSchedules(VisitGroupId, UnitId, AreaId)
+      WHERE IsActive = 1 AND UnitId IS NOT NULL AND AreaId IS NOT NULL;
+  END;
+';
 
 IF COL_LENGTH('dbo.Assessments', 'VisitScheduleId') IS NULL
   ALTER TABLE dbo.Assessments ADD VisitScheduleId BIGINT NULL;
 
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Assessments_VisitSchedule')
-  ALTER TABLE dbo.Assessments WITH CHECK
-    ADD CONSTRAINT FK_Assessments_VisitSchedule
-    FOREIGN KEY (VisitScheduleId) REFERENCES dbo.VisitSchedules(VisitScheduleId);
+EXEC sys.sp_executesql N'
+  IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N''FK_Assessments_VisitSchedule'')
+    ALTER TABLE dbo.Assessments WITH CHECK
+      ADD CONSTRAINT FK_Assessments_VisitSchedule
+      FOREIGN KEY (VisitScheduleId) REFERENCES dbo.VisitSchedules(VisitScheduleId);
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Assessments') AND name = N'IX_Assessments_VisitScheduleId')
-  CREATE INDEX IX_Assessments_VisitScheduleId ON dbo.Assessments(VisitScheduleId)
-    WHERE VisitScheduleId IS NOT NULL;
+  IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N''dbo.Assessments'') AND name = N''IX_Assessments_VisitScheduleId'')
+    CREATE INDEX IX_Assessments_VisitScheduleId ON dbo.Assessments(VisitScheduleId)
+      WHERE VisitScheduleId IS NOT NULL;
+';
 
 IF OBJECT_ID(N'dbo.VisitScheduleAudit', N'U') IS NULL
 BEGIN
