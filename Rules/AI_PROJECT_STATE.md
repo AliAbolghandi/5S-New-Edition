@@ -433,3 +433,13 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - The personal report, factory report, area report, and administration pages now load the shared `auth.js` client and obtain the displayed user and UI role from `GET /auth/me`; the assessment page already used this source. These pages redirect to login when the session is invalid. The administration page also checks the server-returned ADMIN role before loading its initial iframe.
 - The personal report continues to read its report rows from the existing Apps Script endpoint. Its user filter is populated from the authenticated session, but the Apps Script endpoint still accepts a caller-supplied name and is not session-authorized.
 - **Verification boundary:** source changes only. Browser behavior, API response serialization of `CreatedAtUtc`, multiple-active-group ordering, and report ownership enforcement have not been independently tested in this update.
+
+
+## SQL-backed reports and administrator-managed users (2026-12-08)
+
+- Added authenticated NestJS report endpoints. Personal assessments are filtered only by the authenticated session's immutable `EvaluatorUserId`; legacy imported assessments without that owner ID are excluded from personal reports.
+- Unit and area reports query SQL Server. Their score expressions fall back to legacy score columns when the newer score columns are null, preserving imported assessment reporting.
+- Added ADMIN-only user list, role list, and account creation endpoints. Roles are read dynamically from `dbo.AppRoles`; role creation remains a database-administration task. Passwords are hashed with Argon2id.
+- Added migration 007 for auditing administrator-created users. It must be manually applied before the user-creation endpoint can succeed.
+- Added an administrator user-management page. Public self-registration is disabled. The inspected personal, factory-wide, and unit/area report frontends no longer read report data from Google Sheets or Apps Script.
+- **Verification boundary:** source changes only. No local NestJS build, API/SQL integration test, browser test, or user acceptance test has been run. Migration 007 is not executed. Other Google Sheets dependencies may remain elsewhere in the repository.

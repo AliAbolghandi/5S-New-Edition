@@ -1,0 +1,1 @@
+import{IsOptional,Matches}from'class-validator';export class ReportRangeDto{@IsOptional()@Matches(/^14[0-9]{2}\/(0[1-9]|1[0-2])\/(0[1-9]|[12][0-9]|3[01])$/)startDate?:string;@IsOptional()@Matches(/^14[0-9]{2}\/(0[1-9]|1[0-2])\/(0[1-9]|[12][0-9]|3[01])$/)endDate?:string;}

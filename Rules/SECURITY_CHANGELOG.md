@@ -226,3 +226,13 @@ The following have not been verified and must not be described as secure:
 - Report and administration pages now obtain display identity and role from `GET /auth/me` rather than editable `localStorage` values. The administration page checks the returned ADMIN role before loading its initial iframe.
 - This is a frontend identity-display improvement, not a complete authorization remediation. The personal report still calls the legacy Apps Script report endpoint with a name query parameter; that endpoint does not derive ownership from the SQL session. SEC-003, SEC-004, and SEC-009 remain OPEN, and no security finding is marked VERIFIED FIXED.
 - **Verification:** source inspection only. Browser/session-expiry behavior, API serialization, report ownership isolation, and role-bypass attempts have not been tested in this update.
+
+
+## SQL-backed reporting and administrator-only account creation — source update (2026-12-08)
+
+- The personal report now calls an authenticated SQL-backed endpoint. Ownership is derived from the session's `EvaluatorUserId`; no name or phone-number matching is used. Legacy records without evaluator identity are excluded.
+- Report endpoints require a valid session. Administrator user listing, role listing, and account creation additionally require the server-side ADMIN role.
+- User creation accepts only an existing `AppRoles.RoleCode`, hashes passwords with Argon2id, and writes an audit event. Migration 007 is required before account creation is operational.
+- The public registration page no longer posts user data to Google Apps Script. The inspected personal and factory report scripts no longer call Google Sheets CSV or Apps Script report endpoints.
+- Report values are rendered with DOM text nodes/textContent rather than interpolated report HTML.
+- **Verification:** source review only. API authorization, role-bypass, SQL uniqueness/race, XSS, migration, browser, and end-to-end tests have not been run. Remaining Apps Script exposures have not been reviewed in full; SEC-001/SEC-002 and any other legacy findings remain open until independently verified.
