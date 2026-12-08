@@ -75,6 +75,15 @@ if (!window.AuthClient) {
       return y * 10000 + m * 100 + d;
     }
 
+    function getLatestRegisteredVisit(visits) {
+      return [...visits].sort((a, b) => {
+        const aTime = Date.parse(a.createdAtUtc) || 0;
+        const bTime = Date.parse(b.createdAtUtc) || 0;
+        if (aTime !== bTime) return bTime - aTime;
+        return Number(b.visitGroupId) - Number(a.visitGroupId);
+      })[0] || null;
+    }
+
     // تبدیل عدد انگلیسی به فارسی
     function toPersianDigits(str) {
       return str.toString().replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
@@ -101,6 +110,14 @@ if (!window.AuthClient) {
         if (!response.ok) throw new Error(result.message || "دریافت اطلاعات ارزیابی از سرور ناموفق بود.");
         if (!Array.isArray(result.questions) || !Array.isArray(result.visits)) throw new Error("ساختار اطلاعات دریافتی از سرور معتبر نیست.");
         activeVisits = result.visits;
+        const latestVisit = getLatestRegisteredVisit(activeVisits);
+        const endDateElement = document.getElementById("TrikhArzyabiEnd-date");
+        if (latestVisit) {
+          TrikhArzyabi = latestVisit.endDate;
+          if (endDateElement) endDateElement.textContent = toPersianDigits(TrikhArzyabi);
+        } else if (endDateElement) {
+          endDateElement.textContent = "گشت فعالی ثبت نشده است";
+        }
         allowedFactoriesAndAreas.factories.clear();
         allowedFactoriesAndAreas.areas.clear();
         activeVisits.forEach(visit => {
@@ -179,14 +196,11 @@ if (!window.AuthClient) {
           // ناحیه مجاز است - فعال
           btn.onclick = () => {
             selectedArea = area;
-            const activeVisit = activeVisits.find(visit => visit.unit === factory && visit.area === area);
+            const activeVisit = getLatestRegisteredVisit(activeVisits.filter(visit => visit.unit === factory && visit.area === area));
             if (!activeVisit) { showModal("برنامه گشت معتبر برای این ناحیه پیدا نشد."); return; }
             selectedUnitId = Number(activeVisit.unitId);
             selectedAreaId = Number(activeVisit.areaId);
             TarikhBazdid = activeVisit.startDate;
-            TrikhArzyabi = activeVisit.endDate;
-            const endDateElement = document.getElementById("TrikhArzyabiEnd-date");
-            if (endDateElement) endDateElement.textContent = toPersianDigits(TrikhArzyabi);
             highlightSelection(container, btn);
             renderQuestions(factory, area);
           };

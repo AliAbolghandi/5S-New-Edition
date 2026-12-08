@@ -30,24 +30,23 @@ const scriptUrl = "https://script.google.com/macros/s/AKfycbwUTMGOScDXhVQCWbpnRF
       event.stopPropagation();
     });
 
-    document.addEventListener("DOMContentLoaded", () => {
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
-
-      document.querySelector("#dashboard .username").textContent =
-        name + " " + family + " عزیز خوش آمدید ";
-
-
-      // فراخوان دکمه "مدیریت سیستم" در صورت ادمین بودن
-      const role = localStorage.getItem("access");
-      if (role && role.toUpperCase() === "ADMIN") {
-        const adminBtn = document.createElement("a");
-        adminBtn.href = "adminstration.html";
-        adminBtn.textContent = "داشبورد مدیریت ";
-        adminBtn.id = "admin-panel-btn";
-
-        const logoutBtn = document.getElementById("logout");
-        sideMenu.insertBefore(adminBtn, logoutBtn);
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const session = await window.AuthClient.me();
+        const user = session.user;
+        const welcome = document.querySelector("#dashboard .username");
+        if (welcome) welcome.textContent = user.firstName + " " + user.lastName + " عزیز خوش آمدید ";
+        if (user.roleCode === "ADMIN") {
+          const adminBtn = document.createElement("a");
+          adminBtn.href = "adminstration.html";
+          adminBtn.textContent = "داشبورد مدیریت ";
+          adminBtn.id = "admin-panel-btn";
+          sideMenu.insertBefore(adminBtn, document.getElementById("logout"));
+        }
+        await loadUserData(user.firstName + " " + user.lastName);
+      } catch (error) {
+        console.error("اعتبار نشست کاربر تأیید نشد:", error);
+        window.location.replace("index.html");
       }
     });
 
@@ -68,11 +67,8 @@ const scriptUrl = "https://script.google.com/macros/s/AKfycbwUTMGOScDXhVQCWbpnRF
       return num.toFixed(2);
     }
 
-    async function loadUserData() {
+    async function loadUserData(user) {
       try {
-        const name = localStorage.getItem("name") || "";
-        const family = localStorage.getItem("family") || "";
-        const user = `${name} ${family}`.trim();
 
         const response = await fetch(`${scriptUrl}?sheet=sum_grade&user=${encodeURIComponent(user)}`);
         const data = await response.json();
@@ -106,12 +102,6 @@ const scriptUrl = "https://script.google.com/macros/s/AKfycbwUTMGOScDXhVQCWbpnRF
         console.error(err);
       }
     }
-
-
-
-    // بارگذاری داده‌ها
-    loadUserData();
-
     function toPersianNumber(str) {
       const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
       return str.toString().replace(/\d/g, d => persianDigits[d]);

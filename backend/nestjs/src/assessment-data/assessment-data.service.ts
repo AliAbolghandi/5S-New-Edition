@@ -34,7 +34,8 @@ export class AssessmentDataService {
       `),
       pool.request().input('Today', sql.Char(10), date).query(`
         SELECT
-          vs.VisitScheduleId AS visitScheduleId, vs.StartDateJalali AS startDate,
+          vs.VisitScheduleId AS visitScheduleId, vg.VisitGroupId AS visitGroupId,
+          vg.CreatedAtUtc AS createdAtUtc, vs.StartDateJalali AS startDate,
           vs.EndDateJalali AS endDate, ou.UnitId AS unitId, ea.AreaId AS areaId,
           ou.UnitName AS unit, ea.AreaName AS area
         FROM dbo.VisitSchedules vs
@@ -56,7 +57,8 @@ export class AssessmentDataService {
         category: row.category, question: row.question, weight: Number(row.weight),
       })),
       visits: visitResult.recordset.map((row) => ({
-        visitScheduleId: String(row.visitScheduleId),
+        visitScheduleId: String(row.visitScheduleId), visitGroupId: String(row.visitGroupId),
+        createdAtUtc: row.createdAtUtc,
         startDate: row.startDate, endDate: row.endDate,
         unitId: Number(row.unitId), areaId: Number(row.areaId),
         unit: row.unit, area: row.area,

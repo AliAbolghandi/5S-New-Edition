@@ -26,36 +26,31 @@
       event.stopPropagation();
     });
 
-    // بارگذاری اطلاعات کاربر
-    document.addEventListener("DOMContentLoaded", () => {
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
-
-      document.querySelector("#dashboard .username").textContent =
-        name + " " + family + " عزیز خوش آمدید ";
-
-      const role = localStorage.getItem("access");
-      if (role && role.toUpperCase() === "ADMIN") {
-        const adminBtn = document.createElement("a");
-        adminBtn.href = "adminstration.html";
-        adminBtn.textContent = "داشبورد مدیریت ";
-        adminBtn.id = "admin-panel-btn";
-
-        const logoutBtn = document.getElementById("logout");
-        sideMenu.insertBefore(adminBtn, logoutBtn);
+    // Load identity and role only from the authenticated server session.
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const session = await window.AuthClient.me();
+        const user = session.user;
+        const welcome = document.querySelector("#dashboard .username");
+        if (welcome) welcome.textContent = user.firstName + " " + user.lastName + " عزیز خوش آمدید ";
+        if (user.roleCode === "ADMIN") {
+          const adminBtn = document.createElement("a");
+          adminBtn.href = "adminstration.html";
+          adminBtn.textContent = "داشبورد مدیریت ";
+          adminBtn.id = "admin-panel-btn";
+          sideMenu.insertBefore(adminBtn, document.getElementById("logout"));
+        }
+        loadUnitsList();
+        const today = new Date();
+        const persianDate = jalaliDatepicker.getMoment(today);
+        const startOfYear = `${persianDate.jy}/01/01`;
+        const endOfYear = `${persianDate.jy}/12/29`;
+        document.getElementById('startDate').value = startOfYear;
+        document.getElementById('endDate').value = endOfYear;
+      } catch (error) {
+        console.error("اعتبار نشست کاربر تأیید نشد:", error);
+        window.location.replace("index.html");
       }
-
-      // بارگذاری لیست واحدها
-      loadUnitsList();
-
-      // تنظیم پیش‌فرض تاریخ به سال جاری
-      const today = new Date();
-      const persianDate = jalaliDatepicker.getMoment(today);
-      const startOfYear = `${persianDate.jy}/01/01`;
-      const endOfYear = `${persianDate.jy}/12/29`;
-
-      document.getElementById('startDate').value = startOfYear;
-      document.getElementById('endDate').value = endOfYear;
     });
 
     // URL های داده

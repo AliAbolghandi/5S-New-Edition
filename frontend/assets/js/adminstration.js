@@ -26,23 +26,21 @@
             event.stopPropagation();
         });
 
-        // بارگذاری اطلاعات کاربر
-        document.addEventListener("DOMContentLoaded", () => {
-            const name = localStorage.getItem("name") || "نام";
-            const family = localStorage.getItem("family") || "نام‌خانوادگی";
-
-            document.querySelector("#dashboard .username").textContent =
-                name + " " + family + " عزیز خوش آمدید ";
-
-            const role = localStorage.getItem("access");
-            if (role && role.toUpperCase() === "ADMIN") {
-                const adminBtn = document.createElement("a");
-                adminBtn.href = "adminstration.html";
-                adminBtn.textContent = "داشبورد مدیریت";
-                adminBtn.id = "admin-panel-btn";
-
-                const logoutBtn = document.getElementById("logout");
-                sideMenu.insertBefore(adminBtn, logoutBtn);
+        // Admin page identity and access are confirmed by the server session.
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const session = await window.AuthClient.me();
+                const user = session.user;
+                if (user.roleCode !== "ADMIN") {
+                    window.location.replace("5s_question.html");
+                    return;
+                }
+                const welcome = document.querySelector("#dashboard .username");
+                if (welcome) welcome.textContent = user.firstName + " " + user.lastName + " عزیز خوش آمدید ";
+                document.getElementById('iframe-personal').src = 'visiting_area.html';
+            } catch (error) {
+                console.error("اعتبار نشست کاربر تأیید نشد:", error);
+                window.location.replace("index.html");
             }
         });
 
@@ -68,7 +66,4 @@
                 }
             });
         });
-
-        // پیش‌لود iframe اول
-        document.getElementById('iframe-personal').src = 'visiting_area.html';
 

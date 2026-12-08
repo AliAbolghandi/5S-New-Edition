@@ -29,24 +29,23 @@
       event.stopPropagation();
     });
 
-    // بارگذاری اطلاعات کاربر از localStorage
-    document.addEventListener("DOMContentLoaded", () => {
-      const name = localStorage.getItem("name") || "نام";
-      const family = localStorage.getItem("family") || "نام‌خانوادگی";
-
-      document.querySelector("#dashboard .username").textContent =
-        name + " " + family + " عزیز خوش آمدید ";
-
-      // دکمه "مدیریت سیستم" در صورت ادمین بودن
-      const role = localStorage.getItem("access");
-      if (role && role.toUpperCase() === "ADMIN") {
-        const adminBtn = document.createElement("a");
-        adminBtn.href = "adminstration.html";
-        adminBtn.textContent = "داشبورد مدیریت";
-        adminBtn.id = "admin-panel-btn";
-
-        const logoutBtn = document.getElementById("logout");
-        sideMenu.insertBefore(adminBtn, logoutBtn);
+    // Load identity and role only from the authenticated server session.
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const session = await window.AuthClient.me();
+        const user = session.user;
+        const welcome = document.querySelector("#dashboard .username");
+        if (welcome) welcome.textContent = user.firstName + " " + user.lastName + " عزیز خوش آمدید ";
+        if (user.roleCode === "ADMIN") {
+          const adminBtn = document.createElement("a");
+          adminBtn.href = "adminstration.html";
+          adminBtn.textContent = "داشبورد مدیریت";
+          adminBtn.id = "admin-panel-btn";
+          sideMenu.insertBefore(adminBtn, document.getElementById("logout"));
+        }
+      } catch (error) {
+        console.error("اعتبار نشست کاربر تأیید نشد:", error);
+        window.location.replace("index.html");
       }
     });
 

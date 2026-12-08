@@ -424,3 +424,12 @@ The user explicitly confirmed the authoritative repeat-submission rule:
 - The user's next manual execution reported SQL Server error 8120 in the legacy date-pair grouping INSERT: the outer SELECT applied MAX/MIN to values already aggregated by the inner query, while selecting the date columns without an outer GROUP BY.
 - Corrected the outer SELECT to project the four already-aggregated columns directly from the inner grouped result. Grouping remains exactly by `StartDateJalali + EndDateJalali`; no legacy rows or assessment mappings are changed by this source correction.
 - **Verification boundary:** committed source correction only. The user must verify transaction/database state and rerun the corrected migration; do not claim SQL migration success until confirmed.
+
+
+## Authenticated page identity and latest active visit date (2026-12-08)
+
+- The assessment-data response now includes each active schedule group's server-side `CreatedAtUtc` and `VisitGroupId`. The assessment page displays the end date of the most recently registered currently active visit group immediately after data loading, without requiring unit/area selection. Registration timestamp is the primary ordering key; group ID is the deterministic tie-breaker.
+- When an area has more than one active schedule row, assessment selection uses that area's most recently registered active group.
+- The personal report, factory report, area report, and administration pages now load the shared `auth.js` client and obtain the displayed user and UI role from `GET /auth/me`; the assessment page already used this source. These pages redirect to login when the session is invalid. The administration page also checks the server-returned ADMIN role before loading its initial iframe.
+- The personal report continues to read its report rows from the existing Apps Script endpoint. Its user filter is populated from the authenticated session, but the Apps Script endpoint still accepts a caller-supplied name and is not session-authorized.
+- **Verification boundary:** source changes only. Browser behavior, API response serialization of `CreatedAtUtc`, multiple-active-group ordering, and report ownership enforcement have not been independently tested in this update.

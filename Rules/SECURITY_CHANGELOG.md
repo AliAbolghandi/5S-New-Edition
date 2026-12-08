@@ -218,3 +218,11 @@ The following have not been verified and must not be described as secure:
 - Added an audit record for schedule creation and edits. Removed the visiting-area page's Google Apps Script hidden-form write path and Google Sheets CSV read path; it now uses the authenticated NestJS API.
 - Legacy assessments remain unmapped (nullable FK) rather than being joined by mutable names or guessed dates. New assessment submissions persist VisitScheduleId by FK.
 - **Verification boundary:** source-only. Migration 006 has not been executed; no NestJS build, API authorization test, SQL overlap/concurrency test, browser test, or penetration test has been run. SEC-001 through SEC-009 remain OPEN; no finding is marked VERIFIED FIXED.
+
+
+## Authenticated identity display and active visit ordering — source update (2026-12-08)
+
+- The assessment page now receives visit-group registration timestamps from the authenticated SQL-backed assessment-data API and selects the latest active group by `CreatedAtUtc DESC, VisitGroupId DESC` for its initial end-date display. Area-specific selection also chooses the latest registered active group for that unit/area.
+- Report and administration pages now obtain display identity and role from `GET /auth/me` rather than editable `localStorage` values. The administration page checks the returned ADMIN role before loading its initial iframe.
+- This is a frontend identity-display improvement, not a complete authorization remediation. The personal report still calls the legacy Apps Script report endpoint with a name query parameter; that endpoint does not derive ownership from the SQL session. SEC-003, SEC-004, and SEC-009 remain OPEN, and no security finding is marked VERIFIED FIXED.
+- **Verification:** source inspection only. Browser/session-expiry behavior, API serialization, report ownership isolation, and role-bypass attempts have not been tested in this update.
